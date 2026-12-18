@@ -7,7 +7,7 @@
   <meta name="description" content="2的幂次方在线计算器，输入指数即得结果。内置2的1~30次方速查表，2的11次方、2的15次方、2的31次方等常用值一目了然，方便记忆。">
   <meta name="keywords" content="2的幂次方,2的n次方,2的11次方,2的15次方,幂运算,次方计算器,在线工具">
   <link rel="canonical" href="https://your-domain.com/tools/powers-of-2.html">
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/style.css?v=3">
 
   <!-- 百度统计 -->
   <script>
@@ -20,7 +20,7 @@
     })();
   </script>
 </head>
-<body>
+<body class="tools-theme">
 
 <main class="main">
   <div class="container">
@@ -60,7 +60,6 @@
           <h3>其他工具</h3>
           <ul>
             <li><a href="bmi.html">⚖️ BMI 计算器</a></li>
-            <li><a href="password.html">🔐 密码生成器</a></li>
             <li><a href="qrcode.html">📱 二维码生成</a></li>
             <li><a href="color-picker.html">🎨 颜色选择器</a></li>
             <li><a href="sql.html">🗄️ SQL 在线学习</a></li>
@@ -142,7 +141,6 @@ App.mount({
     { label: '首页', href: 'index.html' },
     { label: '单位转换', href: 'unit-converter.html' },
     { label: 'BMI', href: 'bmi.html' },
-    { label: '密码生成', href: 'password.html' },
     { label: '2的幂', href: 'powers-of-2.html' }
   ],
   footer: { tools: [], articles: [] }
@@ -172,8 +170,8 @@ MTA.track('view_tool', { tool: 'powers_of_2' });
   transition: all .15s;
 }
 .pow-row:hover {
-  border-color: var(--primary, #4f46e5);
-  background: var(--primary-soft, #eef2ff);
+  border-color: var(--primary, #0f766e);
+  background: var(--primary-soft, #f1f5f9);
   transform: translateY(-2px);
 }
 .pow-exp {
@@ -184,7 +182,7 @@ MTA.track('view_tool', { tool: 'powers_of_2' });
 .pow-val {
   font-size: 1.05rem;
   font-weight: 700;
-  color: var(--primary, #4f46e5);
+  color: var(--primary, #0f766e);
   word-break: break-all;
   text-align: center;
 }

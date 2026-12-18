@@ -572,7 +572,8 @@ input[type="range"] {
 
 /* ===== 兄弟站点推荐（替代空广告位） ===== */
 .sibling-slot { display: flex; gap: 12px; flex-wrap: wrap; }
-.ad-sidebar .sibling-slot { flex-direction: column; }
+.sibling-slot.ad-sidebar { flex-direction: column; flex-wrap: nowrap; }
+.sibling-slot.ad-sidebar .sibling-card { flex: 0 0 auto; width: 100%; }
 .sibling-card {
   display: flex; align-items: center; gap: 12px;
   flex: 1; min-width: 0;
@@ -597,3 +598,85 @@ input[type="range"] {
 .sibling-arrow { color: #a5b4fc; font-weight: bold; flex-shrink: 0; }
 .ad-rectangle .sibling-card { flex-direction: column; text-align: center; }
 .ad-rectangle .sibling-arrow { margin-top: 6px; }
+
+/* ===== 工具站视觉（去 AI 味：无紫色渐变、扁平中性底色） ===== */
+body.tools-theme {
+  --primary: #0f766e;
+  --primary-dark: #115e59;
+  --accent: #b45309;
+  --bg: #f6f7f7;
+  --border: #e4e7ea;
+}
+
+/* Hero：纯色深底，不用三色渐变 */
+body.tools-theme .hero {
+  background: #0f172a;
+  border-radius: 12px;
+}
+body.tools-theme .hero .btn-primary {
+  background: #fff;
+  color: #0f172a;
+}
+body.tools-theme .hero .btn-primary:hover {
+  transform: none;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, .18);
+}
+
+/* Logo / 工具图标：扁平纯色，去掉渐变块 */
+body.tools-theme .logo-icon {
+  background: var(--primary);
+  border-radius: 8px;
+}
+body.tools-theme .tool-icon {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid var(--border);
+}
+
+body.tools-theme .tool-card {
+  border-radius: 8px;
+}
+body.tools-theme .tool-card:hover {
+  transform: translateY(-2px);
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, .07);
+}
+
+/* 结果区：白底细边框，不用绿色渐变 */
+body.tools-theme .result-box {
+  background: #fff;
+  border-color: var(--border);
+}
+body.tools-theme .result-box.danger {
+  background: #fff;
+  border-color: #fecaca;
+}
+
+/* 兄弟站点卡片：白底描边，不用紫色渐变 */
+body.tools-theme .ad-slot {
+  background: none;
+  border: none;
+  padding: 0;
+  min-height: 0;
+}
+body.tools-theme .sibling-card {
+  background: #fff;
+  border-color: var(--border);
+  border-radius: 8px;
+}
+body.tools-theme .sibling-card:hover {
+  background: #fff;
+  border-color: #cbd5e1;
+  transform: none;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .07);
+}
+body.tools-theme .sibling-body h4 { color: #1e293b; }
+body.tools-theme .sibling-arrow { color: #94a3b8; }
+
+/* 矩形广告位：限宽居中，避免撑成一整条空面板 */
+body.tools-theme .ad-rectangle.sibling-slot { justify-content: center; }
+body.tools-theme .ad-rectangle .sibling-card { max-width: 420px; }
+
+body.tools-theme .form-control:focus {
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, .12);
+}

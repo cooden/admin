@@ -6,7 +6,7 @@
   <title>SQL 在线学习 - 浏览器内执行 SQL | 建库建表增删改查</title>
   <meta name="description" content="免费在线 SQL 学习工具，浏览器内直接执行 SQL，支持创建数据库、建表、增删改查，配套从入门到进阶教程，打开即用无需安装。">
   <meta name="keywords" content="SQL在线学习,在线SQL执行器,SQL教程,建库建表,SQLite,sql.js">
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/style.css?v=3">
   <style>
     /* ===== SQL 工具专属样式 ===== */
     .sql-app { display: flex; flex-direction: column; height: calc(100vh - 64px); }
@@ -35,7 +35,7 @@
       border-radius: 6px; cursor: pointer; font-weight: 600;
     }
     .db-name:hover { background: var(--bg); }
-    .db-name.current { background: #eef2ff; color: var(--primary); }
+    .db-name.current { background: #f1f5f9; color: var(--primary); }
     .db-name .arrow { font-size: 10px; transition: transform .2s; }
     .db-item.collapsed .arrow { transform: rotate(-90deg); }
     .db-item.collapsed .table-list { display: none; }
@@ -95,7 +95,7 @@
       font-size: 14px; color: var(--text); margin-bottom: 2px;
     }
     .lesson-item:hover { background: var(--bg); }
-    .lesson-item.active { background: #eef2ff; color: var(--primary); font-weight: 600; }
+    .lesson-item.active { background: #f1f5f9; color: var(--primary); font-weight: 600; }
 
     /* 教程内容弹层 */
     .lesson-modal {
@@ -140,7 +140,7 @@
     })();
   </script>
 </head>
-<body>
+<body class="tools-theme">
 
 <div class="sql-app">
   <!-- 工具栏 -->
@@ -264,6 +264,7 @@ async function initSql() {
       }
     }
   } catch (e) {}
+  registerMysqlFuncs();
   renderDbTree();
   updateDbSelect();
   setStatus('引擎就绪 ✓');
@@ -326,6 +327,8 @@ function saveDb() {
         }
       } catch (e) {}
     }
+    // export() 会重开数据库，自定义函数需重新注册
+    registerMysqlFuncs();
   } catch (e) { /* 存储满了忽略 */ }
 }
 
@@ -333,20 +336,83 @@ function saveDb() {
 function execOne(sql) {
   sql = sql.trim();
   if (!sql) return null;
-  // 拦截 MySQL 方言语句（SHOW / USE / DESCRIBE），SQLite 不支持
+  // 拦截 MySQL 方言语句（事务 / SHOW / USE / TRUNCATE 等），SQLite 不支持
   const special = handleMysqlDialect(sql);
   if (special !== undefined) return special;
+  // MySQL → SQLite 语法兼容转换（不支持的直接抛错）
+  let converted = mysqlToSqlite(sql);
   // 若当前库非 main 且语句未带库前缀，自动补前缀（简单场景）
-  const toRun = (currentDb !== 'main') ? autoPrefix(sql) : sql;
+  const toRun = (currentDb !== 'main') ? autoPrefix(converted) : converted;
   const res = db.exec(toRun);
   if (res.length === 0) return null;
   return { columns: res[0].columns, values: res[0].values };
 }
 
 let currentDb = 'main';
+let inTransaction = false; // 事务状态标记
 
 // 处理 MySQL 特有语法，返回结果对象；不匹配返回 undefined
 function handleMysqlDialect(sql) {
+  // ---------- 事务控制（MySQL 语法 → SQLite） ----------
+  if (/^START\s+TRANSACTION\b/i.test(sql) || /^BEGIN(\s+WORK)?$/i.test(sql)) {
+    if (inTransaction) throw new Error('已有事务在进行中，请先 COMMIT 提交或 ROLLBACK 回滚');
+    db.run('BEGIN');
+    inTransaction = true;
+    setStatus('事务进行中');
+    return { columns: ['message'], values: [['事务已开启：后续语句可用 COMMIT 提交、ROLLBACK 回滚']] };
+  }
+  if (/^COMMIT(\s+WORK)?$/i.test(sql)) {
+    if (!inTransaction) return { columns: ['message'], values: [['当前没有进行中的事务（SQLite 默认自动提交，语句已直接生效）']] };
+    db.run('COMMIT');
+    inTransaction = false;
+    setStatus('事务已提交');
+    return { columns: ['message'], values: [['事务已提交 COMMIT']] };
+  }
+  if (/^ROLLBACK(\s+WORK)?$/i.test(sql)) {
+    if (!inTransaction) return { columns: ['message'], values: [['当前没有进行中的事务，无需回滚']] };
+    db.run('ROLLBACK');
+    inTransaction = false;
+    setStatus('事务已回滚');
+    return { columns: ['message'], values: [['事务已回滚 ROLLBACK']] };
+  }
+  // ROLLBACK TO SAVEPOINT name
+  const mRbTo = /^ROLLBACK\s+TO\s+(SAVEPOINT\s+)?([`\w]+)$/i.exec(sql);
+  if (mRbTo) {
+    if (!inTransaction) throw new Error('没有进行中的事务，无法回滚到保存点');
+    db.run('ROLLBACK TO ' + mRbTo[2]);
+    return { columns: ['message'], values: [['已回滚到保存点: ' + mRbTo[2]]] };
+  }
+  // SAVEPOINT name
+  const mSp = /^SAVEPOINT\s+([`\w]+)$/i.exec(sql);
+  if (mSp) {
+    if (!inTransaction) throw new Error('保存点需在事务内使用，请先执行 START TRANSACTION');
+    db.run('SAVEPOINT ' + mSp[1]);
+    return { columns: ['message'], values: [['已设置保存点: ' + mSp[1]]] };
+  }
+  // RELEASE SAVEPOINT name
+  const mRel = /^RELEASE\s+(SAVEPOINT\s+)?([`\w]+)$/i.exec(sql);
+  if (mRel) {
+    if (!inTransaction) throw new Error('保存点需在事务内使用，请先执行 START TRANSACTION');
+    db.run('RELEASE ' + mRel[2]);
+    return { columns: ['message'], values: [['已释放保存点: ' + mRel[2]]] };
+  }
+  // SET autocommit = 0/1（SQLite 没有该变量）
+  if (/^SET\s+AUTOCOMMIT\s*=\s*[01]\s*$/i.test(sql)) {
+    const on = /=\s*1/.test(sql);
+    return { columns: ['message'], values: [[on
+      ? 'SQLite 始终自动提交：每条语句结束即生效（等价 autocommit=1）'
+      : 'SQLite 不支持关闭自动提交，请用 START TRANSACTION（或 BEGIN）显式开启事务']] };
+  }
+
+  // ---------- TRUNCATE TABLE ----------
+  const mTrunc = /^TRUNCATE\s+(?:TABLE\s+)?([`\w.]+)$/i.exec(sql);
+  if (mTrunc) {
+    const t = mTrunc[1].replace(/`/g, '');
+    db.exec(`DELETE FROM ${t}`);
+    try { db.exec(`DELETE FROM sqlite_sequence WHERE name='${t.split('.').pop()}'`); } catch (e) {}
+    return { columns: ['message'], values: [[`表 ${t} 已清空（TRUNCATE 转为 DELETE 并重置自增）`]] };
+  }
+
   // USE dbname
   const mUse = /^USE\s+([`\w]+)/i.exec(sql);
   if (mUse) {
@@ -389,6 +455,77 @@ function handleMysqlDialect(sql) {
   return undefined;
 }
 
+// 明确不支持的 MySQL 语句：给出替代写法提示
+const UNSUPPORTED = [
+  [/\bON\s+DUPLICATE\s+KEY\s+UPDATE\b/i,
+    'SQLite 不支持 ON DUPLICATE KEY UPDATE，请改用：INSERT ... ON CONFLICT(列) DO UPDATE SET 列 = excluded.列'],
+  [/^\s*ALTER\s+TABLE\s+[\w`.]+\s+(MODIFY|CHANGE)\b/i,
+    'SQLite 不支持 ALTER TABLE ... MODIFY/CHANGE 改列定义，请用「建新表 → 迁数据 → 改名」三步完成'],
+  [/^\s*(SHOW\s+(ENGINES|VARIABLES|STATUS|PROCESSLIST|GRANTS|WARNINGS))/i,
+    '本工具只支持 SHOW DATABASES / SHOW TABLES / SHOW COLUMNS'],
+  [/^\s*(GRANT|REVOKE|FLUSH|LOCK\s+TABLES|UNLOCK\s+TABLES|SET\s+(GLOBAL|SESSION))/i,
+    '服务器级语句（权限、锁、会话变量）在浏览器内的 SQLite 引擎中不可用'],
+  [/^\s*DELIMITER\b/i,
+    'SQLite 不支持 DELIMITER，存储过程/触发器不需要它'],
+  [/^\s*CREATE\s+(PROCEDURE|FUNCTION|EVENT)\b/i,
+    'SQLite 不支持存储过程、自定义函数、事件调度']
+];
+
+// MySQL → SQLite 语法兼容转换
+function mysqlToSqlite(sql) {
+  let s = sql;
+
+  // 1) 建表时的 MySQL 表选项
+  s = s.replace(/\s+ENGINE\s*=\s*\w+/ig, '')
+       .replace(/\s+DEFAULT\s+CHARSET\s*=\s*\w+/ig, '')
+       .replace(/\s+CHARSET\s*=\s*\w+/ig, '')
+       .replace(/\s+COLLATE\s*=?\s*[`\w]+/ig, '')
+       .replace(/\s+AUTO_INCREMENT\s*=\s*\d+/ig, '')
+       .replace(/\s+COMMENT\s*=\s*'(?:[^']|'')*'/ig, '');
+
+  // 2) INSERT IGNORE → INSERT OR IGNORE
+  s = s.replace(/^(\s*)INSERT\s+IGNORE\b/i, '$1INSERT OR IGNORE');
+
+  // 3) MySQL 的 LIMIT a, b → LIMIT b OFFSET a
+  s = s.replace(/\bLIMIT\s+(\d+)\s*,\s*(\d+)/ig, 'LIMIT $2 OFFSET $1');
+
+  // 4) AUTO_INCREMENT 列 → INTEGER PRIMARY KEY AUTOINCREMENT
+  if (/\bAUTO_INCREMENT\b/i.test(s)) {
+    s = s.replace(/`?(\w+)`?\s+(?:BIG|SMALL|TINY)?INT(?:EGER)?(?:\s*\(\s*\d+\s*\))?(?:[^,()]|\([^)]*\))*?\bAUTO_INCREMENT\b(?:[^,()]|\([^)]*\))*/ig,
+      '$1 INTEGER PRIMARY KEY AUTOINCREMENT');
+  }
+
+  // 5) 不支持语法直接抛可读错误
+  for (const [re, hint] of UNSUPPORTED) {
+    if (re.test(s)) throw new Error(hint);
+  }
+  return s;
+}
+
+// 注册 MySQL 常用函数（SQLite 内置没有）
+function registerMysqlFuncs() {
+  if (!db) return;
+  const pad = n => String(n).padStart(2, '0');
+  const funcs = {
+    CONCAT: (...args) => args.filter(a => a !== null && a !== undefined).join(''),
+    NOW: () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    },
+    CURDATE: () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    },
+    IF: (cond, a, b) => (cond ? a : b),
+    YEAR: v => (v ? Number(String(v).slice(0, 4)) : null),
+    MONTH: v => (v ? Number(String(v).slice(5, 7)) : null),
+    DAY: v => (v ? Number(String(v).slice(8, 10)) : null)
+  };
+  Object.keys(funcs).forEach(name => {
+    try { db.create_function(name, funcs[name]); } catch (e) {}
+  });
+}
+
 // 给不带库前缀的表名自动补 currentDb 前缀（仅处理常见关键字后紧跟的表名）
 function autoPrefix(sql) {
   return sql.replace(/\b(FROM|JOIN|INTO|UPDATE|TABLE)\s+([`\w]+)(?!\.)/gi,
@@ -414,7 +551,8 @@ function runAll(sqlText) {
       break; // 出错停止
     }
   }
-  saveDb();
+  // 事务进行中不落盘（export 会重开数据库导致未提交数据丢失），提交后再保存
+  if (!inTransaction) saveDb();
   renderDbTree();
   return results;
 }
@@ -629,7 +767,12 @@ const SQL_KEYWORDS = [
   'BLOB','DEFAULT','UNIQUE','CHECK','CONSTRAINT','INDEX','VIEW','IF','EXISTS',
   'AUTOINCREMENT','DESC','ASC','UNION','ALL','CASE','WHEN','THEN','ELSE','END',
   'PRAGMA','ATTACH','DETACH','BEGIN','COMMIT','ROLLBACK','TRANSACTION','GLOB',
-  'CAST','COALESCE','NULLIF','IFNULL','RANDOM','ABORT','REPLACE','VACUUM','ANALYZE'
+  'CAST','COALESCE','NULLIF','IFNULL','RANDOM','ABORT','REPLACE','VACUUM','ANALYZE',
+  // 事务控制
+  'START','WORK','SAVEPOINT','RELEASE','AUTOCOMMIT',
+  // MySQL 常用
+  'TRUNCATE','IGNORE','DUPLICATE','MODIFY','CHANGE','VARCHAR','CHAR','DATETIME',
+  'TIMESTAMP','BOOLEAN','CURRENT_TIMESTAMP','AUTO_INCREMENT','ENGINE','CHARSET'
 ];
 
 (function () {
@@ -659,7 +802,7 @@ const SQL_KEYWORDS = [
     cur.forEach((kw, i) => {
       const d = document.createElement('div');
       d.style.cssText = 'padding:7px 14px;cursor:pointer;white-space:nowrap;' +
-        (i === idx ? 'background:#eef2ff;color:#4f46e5;' : 'color:#334155;');
+        (i === idx ? 'background:#f1f5f9;color:#0f766e;' : 'color:#334155;');
       d.textContent = kw;
       d.onmousedown = e => { e.preventDefault(); apply(kw); };
       box.appendChild(d);

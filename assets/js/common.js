@@ -181,7 +181,7 @@
   // ============ 跨站推荐（兄弟站点导流） ============
   var SIBLING_SITES = [
     { id: 'students',  icon: '🎯', title: '趣味测试站', desc: '动物性格、星座配对、生日密码，学生最爱', href: 'students/index.html' },
-    { id: 'tools',     icon: '🔧', title: '在线工具箱', desc: '单位换算、BMI、密码生成，实用小工具',    href: 'tools/index.html' },
+    { id: 'tools',     icon: '🔧', title: '在线工具箱', desc: '单位换算、BMI、SQL 学习，实用小工具',    href: 'tools/index.html' },
     { id: 'blog',      icon: '📝', title: '生活百科',   desc: '健康科普、省电技巧、密码安全文章',       href: 'blog/index.html' },
     { id: 'resources', icon: '📚', title: '资源导航',   desc: '设计、开发、学习、效率精选资源',         href: 'resources/index.html' },
     { id: 'reviews',   icon: '⭐', title: '产品测评',   desc: '主流工具深度对比测评，帮你选对',         href: 'reviews/index.html' },
