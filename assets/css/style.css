@@ -576,7 +576,7 @@ input[type="range"] {
 .sibling-slot.ad-sidebar .sibling-card { flex: 0 0 auto; width: 100%; }
 .sibling-card {
   display: flex; align-items: center; gap: 12px;
-  flex: 1; min-width: 0;
+  flex: 1; min-width: 170px;
   padding: 14px 16px;
   background: linear-gradient(135deg, #eef2ff, #f5f3ff);
   border: 1px solid #e0e7ff;

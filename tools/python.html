@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Python 在线学习 - 浏览器内运行 Python | 变量、循环、函数实战</title>
+  <meta name="description" content="免费在线 Python 学习工具，浏览器内直接运行 Python 代码，查看变量、输出结果，配套从入门到进阶教程，打开即用无需安装。">
+  <meta name="keywords" content="Python在线学习,在线Python运行,Python教程,Python入门,Pyodide,浏览器运行Python">
+  <link rel="stylesheet" href="../assets/css/style.css?v=4">
+  <style>
+    /* ===== Python 工具专属样式 ===== */
+    .py-app { display: flex; flex-direction: column; height: calc(100vh - 64px); }
+    .py-toolbar {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 20px; background: var(--card-bg);
+      border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .py-toolbar button {
+      padding: 6px 14px; border: 1px solid var(--border);
+      border-radius: 6px; background: var(--bg); cursor: pointer; font-size: 14px;
+    }
+    .py-toolbar button:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .py-toolbar .spacer { flex: 1; }
+    .py-main { display: flex; flex: 1; overflow: hidden; }
+
+    /* 左侧：变量面板 */
+    .py-sidebar {
+      width: 240px; min-width: 200px; background: var(--card-bg);
+      border-right: 1px solid var(--border); overflow-y: auto; padding: 12px;
+    }
+    .py-sidebar h4 { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; }
+    .py-env { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .env-line { font-size: 12px; color: var(--text-muted); line-height: 1.7; font-family: Consolas, monospace; }
+    .var-item {
+      padding: 6px 8px; border-radius: 6px; margin-bottom: 4px;
+      border: 1px solid var(--border); background: var(--bg);
+    }
+    .var-head { display: flex; align-items: center; gap: 6px; }
+    .var-name { font-weight: 600; font-size: 13px; font-family: Consolas, monospace; color: #0f766e; }
+    .var-type { margin-left: auto; font-size: 11px; color: var(--text-muted); }
+    .var-val {
+      margin-top: 2px; font-size: 12px; color: var(--text-muted);
+      font-family: Consolas, monospace; word-break: break-all;
+    }
+    .var-empty { font-size: 12px; color: var(--text-muted); padding: 4px 2px; }
+
+    /* 中间：编辑器 + 输出 */
+    .py-center { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .py-editor-wrap { flex: 1 1 45%; display: flex; flex-direction: column; border-bottom: 1px solid var(--border); min-height: 180px; }
+    .py-editor {
+      flex: 1; width: 100%; padding: 16px; font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 14px; line-height: 1.6; border: none; resize: none; outline: none;
+      background: #1e293b; color: #e2e8f0; tab-size: 4;
+    }
+    .py-run-bar { display: flex; gap: 8px; padding: 8px 16px; background: #f1f5f9; align-items: center; }
+    .btn-run {
+      padding: 8px 24px; background: var(--success); color: #fff; border: none;
+      border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px;
+    }
+    .btn-run:hover { background: #059669; }
+    .btn-run:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-secondary {
+      padding: 6px 14px; background: #fff; color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; cursor: pointer; font-size: 13px;
+    }
+    .btn-secondary:hover { background: var(--bg); }
+    .py-status { margin-left: auto; font-size: 13px; color: var(--text-muted); }
+
+    /* 输出区 */
+    .py-output { flex: 1 1 55%; overflow: auto; background: var(--card-bg); min-height: 120px; }
+    .result-info { padding: 12px 16px; color: var(--text-muted); font-size: 13px; }
+    .run-block { border-bottom: 1px solid var(--border); }
+    .run-head {
+      display: flex; align-items: center; gap: 8px; padding: 6px 16px;
+      background: #f8fafc; font-size: 12px; color: var(--text-muted); font-family: Consolas, monospace;
+    }
+    .run-head .tag { padding: 1px 8px; border-radius: 10px; font-size: 11px; }
+    .run-head .tag.ok { background: #ecfdf5; color: #047857; }
+    .run-head .tag.err { background: #fef2f2; color: #b91c1c; }
+    .run-body {
+      padding: 12px 16px; font-family: 'Consolas', 'Monaco', monospace; font-size: 13.5px;
+      line-height: 1.65; white-space: pre-wrap; word-break: break-word; color: #1e293b;
+    }
+    .run-body .err { color: #b91c1c; }
+    .run-body .muted { color: #94a3b8; }
+
+    /* 右侧：课程面板 */
+    .py-lessons {
+      width: 300px; min-width: 260px; background: var(--card-bg);
+      border-left: 1px solid var(--border); overflow-y: auto; padding: 16px;
+    }
+    .lesson-group { margin-bottom: 20px; }
+    .lesson-group-title {
+      font-size: 13px; font-weight: 700; color: var(--primary);
+      margin-bottom: 8px; padding-bottom: 4px; border-bottom: 2px solid var(--primary);
+    }
+    .lesson-item {
+      display: block; padding: 8px 10px; border-radius: 6px; cursor: pointer;
+      font-size: 14px; color: var(--text); margin-bottom: 2px;
+    }
+    .lesson-item:hover { background: var(--bg); }
+    .lesson-item.active { background: #f1f5f9; color: var(--primary); font-weight: 600; }
+
+    /* 教程内容弹层 */
+    .lesson-modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 1000;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .lesson-content {
+      background: #fff; border-radius: 12px; max-width: 680px; width: 100%;
+      max-height: 85vh; overflow-y: auto; padding: 32px;
+    }
+    .lesson-content h2 { color: var(--primary); margin-bottom: 16px; }
+    .lesson-content p { margin-bottom: 12px; line-height: 1.8; color: var(--text); }
+    .lesson-content pre {
+      background: #1e293b; color: #e2e8f0; padding: 16px; border-radius: 8px;
+      overflow-x: auto; margin: 12px 0; font-size: 13px; line-height: 1.6;
+    }
+    .lesson-content code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+    .lesson-actions { display: flex; gap: 12px; margin-top: 20px; }
+    .lesson-actions button { padding: 10px 20px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; }
+    .btn-load { background: var(--primary); color: #fff; }
+    .btn-close { background: var(--border); color: var(--text); }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 900px) {
+      .py-sidebar { width: 180px; min-width: 160px; }
+      .py-lessons { display: none; }
+    }
+    @media (max-width: 640px) {
+      .py-sidebar { display: none; }
+    }
+  </style>
+
+  <!-- 百度统计 -->
+  <script>
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "https://hm.baidu.com/hm.js?78a1b20e8469a95c435d81b8d0797706";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
+</head>
+<body class="tools-theme">
+
+<div class="py-app">
+  <!-- 工具栏 -->
+  <div class="py-toolbar">
+    <button id="btn-sample" title="载入示例代码">示例代码</button>
+    <button id="btn-clear" title="清空编辑器">清空编辑器</button>
+    <button id="btn-reset-vars" title="清除已定义的变量">重置变量</button>
+    <button id="btn-download" title="下载为 .py 文件">下载 .py</button>
+    <span class="spacer"></span>
+    <span class="py-status" id="py-status">准备中...</span>
+  </div>
+
+  <!-- 主体三栏 -->
+  <div class="py-main">
+    <!-- 左侧：变量 -->
+    <aside class="py-sidebar">
+      <h4>变量</h4>
+      <div id="var-list"><div class="var-empty">运行代码后显示当前变量</div></div>
+      <div class="py-env">
+        <h4>运行环境</h4>
+        <div id="py-env-info" class="env-line">加载中...</div>
+      </div>
+    </aside>
+
+    <!-- 中间：编辑器 + 输出 -->
+    <div class="py-center">
+      <div class="py-editor-wrap">
+        <textarea id="py-editor" class="py-editor" spellcheck="false"
+          placeholder="在此输入 Python 代码，按 Ctrl+Enter 运行...&#10;&#10;示例：&#10;name = &quot;小明&quot;&#10;print(f&quot;你好，{name}&quot;)"></textarea>
+        <div class="py-run-bar">
+          <button class="btn-run" id="btn-run" disabled>▶ 运行 (Ctrl+Enter)</button>
+          <button class="btn-secondary" id="btn-clear-out">清空输出</button>
+          <span class="py-status" id="run-status"></span>
+        </div>
+      </div>
+      <div class="py-output" id="py-output">
+        <div class="result-info" id="out-tip">正在加载 Python 运行时（首次约需数秒），加载完成后点击「运行」或按 Ctrl+Enter</div>
+      </div>
+      <div id="ad-bottom"></div>
+    </div>
+
+    <!-- 右侧：课程 -->
+    <aside class="py-lessons" id="lessons">
+      <h4 style="font-size:14px;margin-bottom:12px;color:var(--text)">Python 教程</h4>
+      <div id="lesson-list"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- 教程内容弹层 -->
+<div class="lesson-modal hidden" id="lesson-modal">
+  <div class="lesson-content" id="lesson-content"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script src="../assets/js/tracker.js?v=2" data-site="tools"></script>
+<script src="../assets/js/common.js?v=2"></script>
+<script>
+App.mount({
+  site: 'tools',
+  brand: 'Python 在线学习',
+  brandIcon: '🐍',
+  nav: [
+    { label: '工具箱', href: 'index.html' },
+    { label: 'Python 学习', href: 'python.html' }
+  ]
+});
+document.getElementById('ad-bottom').appendChild(App.ad('leaderboard'));
+if (window.MTA) MTA.track('view_tool', { tool: 'python' });
+
+/* ===================== Python 运行时 ===================== */
+const SAMPLE_CODE = [
+  '# 按 Ctrl+Enter 运行，左侧会显示当前变量',
+  'name = "小明"',
+  'scores = [88, 92, 79, 95]',
+  '',
+  'print(f"你好，{name}")',
+  'print("科目数：", len(scores))',
+  'print("平均分：", sum(scores) / len(scores))',
+  '',
+  'for i, s in enumerate(scores, 1):',
+  '    level = "优秀" if s >= 90 else "良好" if s >= 80 else "继续加油"',
+  '    print(f"第{i}次：{s} 分 -> {level}")'
+].join('\n');
+
+const $ = id => document.getElementById(id);
+const ed = $('py-editor');
+
+let pyodide = null;
+let running = false;
+let runCount = 0;
+let outEl = null;       // 当前运行块的输出节点
+let errBuf = '';        // 标准错误缓冲
+
+ed.value = SAMPLE_CODE;
+
+function setStatus(msg) { $('py-status').textContent = msg; }
+function setRunStatus(msg) { $('run-status').textContent = msg; }
+
+async function initPy() {
+  setStatus('加载 Python 运行时...');
+  try {
+    pyodide = await loadPyodide({
+      indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'
+    });
+    pyodide.setStdout({ batched: s => appendOut(s + '\n') });
+    pyodide.setStderr({ batched: s => { errBuf += s + '\n'; appendErr(s + '\n'); } });
+    const ver = pyodide.runPython('import sys; sys.version.split()[0]');
+    $('py-env-info').innerHTML =
+      'CPython ' + ver + '<br>WebAssembly 运行在浏览器本地<br>变量在多次运行间保留';
+    setStatus('Python 就绪 ✓');
+    setRunStatus('就绪');
+    $('btn-run').disabled = false;
+    $('out-tip').textContent = '点击「运行」或按 Ctrl+Enter 执行 Python 代码';
+  } catch (e) {
+    setStatus('运行时加载失败');
+    $('out-tip').innerHTML = '<span style="color:#b91c1c">Python 运行时加载失败：' +
+      e.message + '<br>请检查网络（需要访问 cdn.jsdelivr.net）后刷新页面。</span>';
+  }
+}
+
+/* ---------- 输出渲染 ---------- */
+function startBlock() {
+  const list = $('py-output');
+  const tip = $('out-tip');
+  if (tip) tip.remove();
+  runCount++;
+  const block = document.createElement('div');
+  block.className = 'run-block';
+  block.innerHTML =
+    '<div class="run-head"><span class="tag ok">运行 #' + runCount + '</span><span class="t">执行中...</span></div>' +
+    '<div class="run-body"></div>';
+  list.appendChild(block);
+  outEl = block.querySelector('.run-body');
+  errBuf = '';
+  list.scrollTop = list.scrollHeight;
+  return block;
+}
+
+function appendOut(text) {
+  if (!outEl) return;
+  const span = document.createElement('span');
+  span.textContent = text;
+  outEl.appendChild(span);
+  const list = $('py-output');
+  list.scrollTop = list.scrollHeight;
+}
+
+function appendErr(text) {
+  if (!outEl) return;
+  const span = document.createElement('span');
+  span.className = 'err';
+  span.textContent = text;
+  outEl.appendChild(span);
+  const list = $('py-output');
+  list.scrollTop = list.scrollHeight;
+}
+
+function finishBlock(block, ok, ms) {
+  const head = block.querySelector('.run-head');
+  head.querySelector('.tag').className = 'tag ' + (ok ? 'ok' : 'err');
+  head.querySelector('.tag').textContent = (ok ? '完成' : '出错') + ' · #' + runCount;
+  head.querySelector('.t').textContent = ms.toFixed(0) + 'ms';
+  if (!outEl.textContent.trim()) {
+    const span = document.createElement('span');
+    span.className = 'muted';
+    span.textContent = ok ? '（没有输出，可用 print() 打印结果）' : '';
+    outEl.appendChild(span);
+  }
+}
+
+/* 精简报错：去掉 Pyodide 内部调用帧，并对常见异常给中文提示 */
+function cleanTraceback(msg) {
+  const lines = String(msg).trim().split('\n');
+  const last = lines[lines.length - 1] || '';
+  const frames = lines.filter(l => /File "<exec>"/.test(l));
+  let out = (frames.length ? frames.join('\n') + '\n' : '') + last;
+  const tips = {
+    ZeroDivisionError: '除数不能为 0',
+    NameError: '变量名未定义（检查拼写，或该变量还没赋值）',
+    UnboundLocalError: '函数内变量在赋值前被使用',
+    TypeError: '类型不匹配（例如字符串和数字直接相加）',
+    ValueError: '值不合法（例如 int("abc")）',
+    KeyError: '字典里没有这个键',
+    IndexError: '索引越界（列表没有这个位置）',
+    IndentationError: '缩进不正确（Python 用缩进表示代码块，统一 4 个空格）',
+    SyntaxError: '语法错误（检查冒号、括号、引号是否配对）',
+    AttributeError: '对象没有这个属性或方法',
+    ModuleNotFoundError: '这个模块在浏览器环境中不可用'
+  };
+  for (const k in tips) {
+    if (last.indexOf(k) !== -1) { out += '\n\n提示：' + tips[k]; break; }
+  }
+  return out;
+}
+
+/* ---------- 运行 ---------- */
+async function runCode() {
+  if (!pyodide || running) return;
+  running = true;
+  $('btn-run').disabled = true;
+  setRunStatus('执行中...');
+  const code = ed.value;
+  const block = startBlock();
+  const t0 = performance.now();
+  try {
+    await pyodide.runPythonAsync(code);
+    finishBlock(block, true, performance.now() - t0);
+    setRunStatus('执行完成');
+    if (window.MTA) MTA.track('python_run_ok', {});
+  } catch (e) {
+    finishBlock(block, false, performance.now() - t0);
+    const pre = document.createElement('div');
+    pre.className = 'err';
+    pre.textContent = cleanTraceback(e.message || e);
+    outEl.appendChild(pre);
+    setRunStatus('执行出错');
+  } finally {
+    running = false;
+    $('btn-run').disabled = false;
+    refreshVars();
+  }
+}
+
+/* ---------- 变量快照 ---------- */
+const SNAPSHOT_CODE = [
+  'def __snapshot__():',
+  '    rows = []',
+  '    for k, v in list(globals().items()):',
+  "        if k.startswith('_') or k in ('js', 'pyodide', 'sys'):",
+  '            continue',
+  "        if type(v).__name__ == 'module':",
+  '            continue',
+  '        try:',
+  '            r = repr(v)',
+  '        except Exception:',
+  "            r = '<无法显示>'",
+  '        if len(r) > 70:',
+  "            r = r[:67] + '...'",
+  '        rows.append([k, type(v).__name__, r])',
+  '    return rows',
+  '__snapshot__()'
+].join('\n');
+
+function refreshVars() {
+  const box = $('var-list');
+  if (!pyodide) return;
+  let rows = [];
+  try {
+    const res = pyodide.runPython(SNAPSHOT_CODE);
+    rows = res.toJs ? res.toJs() : res;
+    if (res.destroy) res.destroy();
+  } catch (e) {
+    box.innerHTML = '<div class="var-empty">变量读取失败</div>';
+    return;
+  }
+  if (!rows.length) {
+    box.innerHTML = '<div class="var-empty">当前没有变量</div>';
+    return;
+  }
+  box.innerHTML = '';
+  rows.forEach(r => {
+    const item = document.createElement('div');
+    item.className = 'var-item';
+    const head = document.createElement('div');
+    head.className = 'var-head';
+    const name = document.createElement('span');
+    name.className = 'var-name';
+    name.textContent = r[0];
+    const type = document.createElement('span');
+    type.className = 'var-type';
+    type.textContent = r[1];
+    head.appendChild(name);
+    head.appendChild(type);
+    const val = document.createElement('div');
+    val.className = 'var-val';
+    val.textContent = r[2];
+    item.appendChild(head);
+    item.appendChild(val);
+    box.appendChild(item);
+  });
+}
+
+/* ---------- 工具栏 ---------- */
+$('btn-sample').onclick = () => {
+  ed.value = SAMPLE_CODE;
+  ed.focus();
+};
+$('btn-clear').onclick = () => {
+  ed.value = '';
+  ed.focus();
+};
+$('btn-reset-vars').onclick = () => {
+  if (!pyodide) return;
+  pyodide.runPython(
+    "for __k in [k for k in globals() if not k.startswith('_')]:\n    del globals()[__k]"
+  );
+  refreshVars();
+  setRunStatus('变量已清空');
+};
+$('btn-download').onclick = () => {
+  const blob = new Blob([ed.value], { type: 'text/x-python;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'main.py';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+$('btn-clear-out').onclick = () => {
+  $('py-output').innerHTML = '<div class="result-info" id="out-tip">输出已清空</div>';
+};
+$('btn-run').onclick = runCode;
+
+ed.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    runCode();
+  }
+});
+
+/* ===================== Python 关键字自动补全 ===================== */
+const PY_KEYWORDS = [
+  'False', 'None', 'True', 'and', 'as', 'assert', 'async', 'await', 'break',
+  'class', 'continue', 'def', 'del', 'elif', 'else', 'except', 'finally', 'for',
+  'from', 'global', 'if', 'import', 'in', 'is', 'lambda', 'nonlocal', 'not',
+  'or', 'pass', 'raise', 'return', 'try', 'while', 'with', 'yield',
+  'print', 'input', 'len', 'range', 'int', 'str', 'float', 'bool', 'list',
+  'dict', 'set', 'tuple', 'sum', 'min', 'max', 'abs', 'round', 'sorted',
+  'enumerate', 'zip', 'map', 'filter', 'type', 'isinstance', 'open', 'format',
+  'append', 'extend', 'insert', 'remove', 'pop', 'sort', 'reverse',
+  'split', 'strip', 'replace', 'upper', 'lower', 'startswith', 'endswith',
+  'find', 'count', 'join', 'keys', 'values', 'items', 'get', 'update'
+];
+
+(function () {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;z-index:2000;background:#fff;border:1px solid #e2e8f0;' +
+    'border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15);max-height:200px;overflow-y:auto;' +
+    'font-family:Consolas,Monaco,monospace;font-size:13px;display:none;min-width:140px;';
+  document.body.appendChild(box);
+
+  let cur = [];
+  let idx = -1;
+
+  function wordBefore() {
+    const pos = ed.selectionStart;
+    const text = ed.value.slice(0, pos);
+    const m = /[A-Za-z_]+$/.exec(text);
+    return m ? m[0] : '';
+  }
+
+  function hide() { box.style.display = 'none'; cur = []; idx = -1; }
+
+  function render() {
+    if (!cur.length) { hide(); return; }
+    box.innerHTML = '';
+    cur.forEach((kw, i) => {
+      const d = document.createElement('div');
+      d.style.cssText = 'padding:7px 14px;cursor:pointer;white-space:nowrap;' +
+        (i === idx ? 'background:#f1f5f9;color:#0f766e;' : 'color:#334155;');
+      d.textContent = kw;
+      d.onmousedown = e => { e.preventDefault(); apply(kw); };
+      box.appendChild(d);
+    });
+    box.style.display = 'block';
+  }
+
+  function caretXY() {
+    const cs = getComputedStyle(ed);
+    const mirror = document.createElement('div');
+    const props = ['font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing',
+      'white-space', 'word-break', 'padding', 'border', 'box-sizing'];
+    props.forEach(p => mirror.style[p] = cs[p]);
+    mirror.style.position = 'absolute';
+    mirror.style.visibility = 'hidden';
+    mirror.style.left = '-9999px';
+    mirror.style.width = ed.clientWidth + 'px';
+    mirror.textContent = ed.value.substring(0, ed.selectionStart);
+    const span = document.createElement('span');
+    span.textContent = ed.value.substring(ed.selectionStart) || '.';
+    mirror.appendChild(span);
+    document.body.appendChild(mirror);
+    const mRect = mirror.getBoundingClientRect();
+    const sRect = span.getBoundingClientRect();
+    document.body.removeChild(mirror);
+    return { x: sRect.left - mRect.left, y: sRect.top - mRect.top };
+  }
+
+  function position() {
+    const er = ed.getBoundingClientRect();
+    const c = caretXY();
+    box.style.left = (er.left + c.x + 8) + 'px';
+    box.style.top = (er.top + c.y + 18) + 'px';
+    const br = box.getBoundingClientRect();
+    if (br.bottom > window.innerHeight) box.style.top = (er.top + c.y - br.height - 6) + 'px';
+  }
+
+  function apply(kw) {
+    const pos = ed.selectionStart;
+    const word = wordBefore();
+    const start = pos - word.length;
+    ed.value = ed.value.slice(0, start) + kw + ed.value.slice(pos);
+    ed.selectionStart = ed.selectionEnd = start + kw.length;
+    hide();
+    ed.focus();
+  }
+
+  function showIfNeeded() {
+    const word = wordBefore();
+    if (word.length >= 1) {
+      const lower = word.toLowerCase();
+      cur = PY_KEYWORDS.filter(k => k.toLowerCase().startsWith(lower) && k !== word);
+      idx = cur.length ? 0 : -1;
+      render();
+      if (cur.length) position();
+    } else {
+      hide();
+    }
+  }
+
+  ed.addEventListener('input', showIfNeeded);
+  ed.addEventListener('keydown', e => {
+    if (box.style.display === 'block') {
+      if (e.key === 'Tab' || (e.key === 'Enter' && idx >= 0)) {
+        e.preventDefault();
+        if (idx >= 0) apply(cur[idx]);
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault(); idx = (idx + 1) % cur.length; render();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault(); idx = (idx - 1 + cur.length) % cur.length; render();
+      } else if (e.key === 'Escape') {
+        hide();
+      }
+    } else if (e.key === 'Tab') {
+      // 没有下拉时，Tab 缩进 4 个空格
+      e.preventDefault();
+      const pos = ed.selectionStart;
+      ed.value = ed.value.slice(0, pos) + '    ' + ed.value.slice(pos);
+      ed.selectionStart = ed.selectionEnd = pos + 4;
+    }
+  });
+  ed.addEventListener('blur', () => setTimeout(hide, 150));
+})();
+
+/* ===================== 课程数据 ===================== */
+const LESSONS = [
+  {
+    group: '入门基础',
+    title: '1. 变量与输出',
+    code: 'name = "小明"\nage = 18\nprint("姓名：", name)\nprint(f"年龄：{age} 岁")',
+    html: `<h2>变量与输出</h2>
+      <p>Python 里变量不需要声明类型，直接赋值即可。变量名区分大小写，建议用小写加下划线，例如 user_name。</p>
+      <p><code>print()</code> 是最常用的输出函数，可以一次打印多个值，用逗号分隔。字符串前加 <code>f</code> 就是 f-string，用花括号直接嵌入变量。</p>
+      <pre>name = "小明"
+age = 18
+print("姓名：", name)
+print(f"年龄：{age} 岁")</pre>
+      <p>f-string 里还可以写表达式，例如 <code>f"明年 {age + 1} 岁"</code>。</p>`
+  },
+  {
+    group: '入门基础',
+    title: '2. 数字与运算',
+    code: 'a = 17\nb = 5\nprint(a + b, a - b, a * b)\nprint(a / b)     # 真除法，结果是浮点数\nprint(a // b)    # 整除\nprint(a % b)     # 取余\nprint(a ** 2)    # 幂运算',
+    html: `<h2>数字与运算</h2>
+      <p>Python 的整数 <code>int</code> 没有大小限制，浮点数 <code>float</code> 用于小数。</p>
+      <p>注意 <code>/</code> 永远返回浮点数，想得到整数商要用 <code>//</code>；<code>%</code> 取余数，<code>**</code> 是乘方。</p>
+      <pre>a = 17
+b = 5
+print(a / b)   # 3.4
+print(a // b)  # 3
+print(a % b)   # 2
+print(a ** 2)  # 289</pre>
+      <p>混合运算时整数会自动转成浮点数，例如 <code>1 + 2.0</code> 结果是 <code>3.0</code>。</p>`
+  },
+  {
+    group: '入门基础',
+    title: '3. 字符串操作',
+    code: 's = "Hello Python"\nprint(len(s))\nprint(s.upper())\nprint(s[0], s[-1])\nprint(s[0:5])\nprint(s.split(" "))\nprint("-".join(["a", "b", "c"]))\nprint(s.replace("Python", "World"))',
+    html: `<h2>字符串操作</h2>
+      <p>字符串可以用下标取单个字符，负数从末尾算起；<code>[start:end]</code> 是切片，包含 start 不包含 end。</p>
+      <pre>s = "Hello Python"
+print(s[0])      # H
+print(s[-1])     # n
+print(s[0:5])    # Hello
+print(s.upper()) # HELLO PYTHON</pre>
+      <p>常用方法：<code>split</code> 拆分、<code>join</code> 拼接、<code>replace</code> 替换、<code>strip</code> 去首尾空白、<code>startswith</code> 判断前缀。</p>`
+  },
+  {
+    group: '入门基础',
+    title: '4. 列表',
+    code: 'nums = [3, 1, 4, 1, 5]\nnums.append(9)\nnums.sort()\nprint(nums)\nprint(nums[0], nums[-1])\nprint(nums[1:4])\nprint(sum(nums), max(nums), min(nums))\nprint(len(nums))',
+    html: `<h2>列表</h2>
+      <p>列表用方括号表示，可以装任意类型，长度可变。追加用 <code>append</code>，插入用 <code>insert</code>，删除用 <code>remove</code> 或 <code>pop</code>。</p>
+      <pre>nums = [3, 1, 4, 1, 5]
+nums.append(9)   # 末尾追加
+nums.sort()      # 原地排序
+print(nums)      # [1, 1, 3, 4, 5, 9]</pre>
+      <p>切片、<code>sum</code>、<code>max</code>、<code>min</code>、<code>len</code> 都能直接用在列表上。</p>`
+  },
+  {
+    group: '入门基础',
+    title: '5. 字典',
+    code: 'user = {"name": "小明", "age": 18}\nprint(user["name"])\nuser["city"] = "北京"\nprint(user.get("phone", "未填写"))\nfor k, v in user.items():\n    print(k, "=", v)',
+    html: `<h2>字典</h2>
+      <p>字典存键值对，用花括号表示，通过键取值。键必须是不可变类型，常用字符串。</p>
+      <pre>user = {"name": "小明", "age": 18}
+print(user["name"])          # 小明
+user["city"] = "北京"        # 新增键
+print(user.get("phone", "-")) # 取不到时返回默认值</pre>
+      <p><code>keys()</code> 取所有键，<code>values()</code> 取所有值，<code>items()</code> 同时取键值，配合 for 循环最方便。</p>`
+  },
+  {
+    group: '入门基础',
+    title: '6. 条件判断',
+    code: 'score = 85\nif score >= 90:\n    print("优秀")\nelif score >= 80:\n    print("良好")\nelif score >= 60:\n    print("及格")\nelse:\n    print("不及格")\n\nprint("是否及格：", score >= 60)',
+    html: `<h2>条件判断</h2>
+      <p>Python 用缩进表示代码块，冒号后面缩进 4 个空格，这是语法要求，不是风格问题。</p>
+      <pre>if score >= 90:
+    print("优秀")
+elif score >= 80:
+    print("良好")
+else:
+    print("及格")</pre>
+      <p>常用比较：<code>==</code> 等于、<code>!=</code> 不等于、<code>in</code> 是否包含、<code>is</code> 是否同一对象。多个条件用 <code>and</code> / <code>or</code> 连接。</p>`
+  },
+  {
+    group: '入门基础',
+    title: '7. 循环',
+    code: 'for i in range(1, 6):\n    print("第", i, "次")\n\nn = 3\nwhile n > 0:\n    print("倒计时", n)\n    n -= 1\n\nfor x in range(1, 10):\n    if x == 3:\n        continue\n    if x == 7:\n        break\n    print(x, end=" ")',
+    html: `<h2>循环</h2>
+      <p><code>for</code> 用来遍历序列，<code>range(n)</code> 生成 0 到 n-1，<code>range(a, b)</code> 生成 a 到 b-1。</p>
+      <pre>for i in range(1, 6):
+    print(i)
+
+n = 3
+while n > 0:
+    print(n)
+    n -= 1</pre>
+      <p><code>break</code> 立即跳出循环，<code>continue</code> 跳过本次进入下一次。<code>print(x, end=" ")</code> 可以不换行输出。</p>`
+  },
+  {
+    group: '入门基础',
+    title: '8. 函数',
+    code: 'def area(width, height=1):\n    """计算面积"""\n    return width * height\n\nprint(area(3, 4))\nprint(area(5))\n\ndef stats(nums):\n    return sum(nums), sum(nums) / len(nums)\n\ntotal, avg = stats([80, 90, 100])\nprint(total, avg)',
+    html: `<h2>函数</h2>
+      <p>用 <code>def</code> 定义函数，<code>return</code> 返回结果。参数可以有默认值，调用时可以不传。</p>
+      <pre>def area(width, height=1):
+    return width * height
+
+print(area(3, 4))  # 12
+print(area(5))     # 5</pre>
+      <p>函数可以返回多个值，本质是返回一个元组，可以用多个变量接收。三引号字符串写在函数第一行就是文档说明。</p>`
+  },
+  {
+    group: '实战练习',
+    title: '9. 列表推导式',
+    code: 'nums = [1, 2, 3, 4, 5, 6]\nsquares = [n * n for n in nums]\nprint(squares)\n\nevens = [n for n in nums if n % 2 == 0]\nprint(evens)\n\npairs = [(x, y) for x in range(3) for y in range(2)]\nprint(pairs)',
+    html: `<h2>列表推导式</h2>
+      <p>推导式能一行完成「遍历 + 条件筛选 + 转换」，是 Python 最常用的写法之一。</p>
+      <pre>nums = [1, 2, 3, 4, 5, 6]
+squares = [n * n for n in nums]
+evens = [n for n in nums if n % 2 == 0]</pre>
+      <p>结构是 <code>[表达式 for 变量 in 序列 if 条件]</code>。字典和集合也支持推导式，例如 <code>{k: v for k, v in items}</code>。</p>`
+  },
+  {
+    group: '实战练习',
+    title: '10. 异常处理',
+    code: 'try:\n    n = int("abc")\nexcept ValueError as e:\n    print("转换失败：", e)\nfinally:\n    print("无论成功失败都会执行")\n\ntry:\n    print(10 / 0)\nexcept ZeroDivisionError:\n    print("不能除以 0")',
+    html: `<h2>异常处理</h2>
+      <p><code>try</code> 里放可能出错的代码，<code>except</code> 捕获指定异常，<code>finally</code> 无论如何都执行。</p>
+      <pre>try:
+    n = int("abc")
+except ValueError as e:
+    print("转换失败：", e)
+finally:
+    print("结束")</pre>
+      <p>常见异常：<code>ValueError</code> 值不合法、<code>TypeError</code> 类型不对、<code>KeyError</code> 键不存在、<code>ZeroDivisionError</code> 除以 0。主动抛错用 <code>raise</code>。</p>`
+  }
+];
+
+let activeLesson = -1;
+
+function renderLessons() {
+  const box = $('lesson-list');
+  const groups = {};
+  LESSONS.forEach((l, i) => {
+    (groups[l.group] = groups[l.group] || []).push({ l, i });
+  });
+  box.innerHTML = '';
+  Object.keys(groups).forEach(g => {
+    const gEl = document.createElement('div');
+    gEl.className = 'lesson-group';
+    const t = document.createElement('div');
+    t.className = 'lesson-group-title';
+    t.textContent = g;
+    gEl.appendChild(t);
+    groups[g].forEach(({ l, i }) => {
+      const item = document.createElement('div');
+      item.className = 'lesson-item' + (i === activeLesson ? ' active' : '');
+      item.textContent = l.title;
+      item.onclick = () => openLesson(i);
+      gEl.appendChild(item);
+    });
+    box.appendChild(gEl);
+  });
+}
+
+function openLesson(i) {
+  activeLesson = i;
+  const l = LESSONS[i];
+  const c = $('lesson-content');
+  c.innerHTML = l.html +
+    '<div class="lesson-actions">' +
+      '<button class="btn-load" id="btn-load-lesson">载入到编辑器</button>' +
+      '<button class="btn-close" id="btn-close-lesson">关闭</button>' +
+    '</div>';
+  $('lesson-modal').classList.remove('hidden');
+  $('btn-close-lesson').onclick = () => $('lesson-modal').classList.add('hidden');
+  $('btn-load-lesson').onclick = () => {
+    ed.value = l.code;
+    $('lesson-modal').classList.add('hidden');
+    ed.focus();
+    setRunStatus('已载入：' + l.title);
+  };
+  renderLessons();
+}
+
+renderLessons();
+$('lesson-modal').addEventListener('click', e => {
+  if (e.target === $('lesson-modal')) $('lesson-modal').classList.add('hidden');
+});
+
+initPy();
+</script>
+</body>
+</html>
