@@ -1,0 +1,1097 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Linux 命令在线学习 - 浏览器内练习 Linux 命令 | 文件、目录、权限、管道</title>
+  <meta name="description" content="免费在线 Linux 命令学习工具，浏览器内模拟终端直接练习 ls、cd、mkdir、cat、grep 等常用命令，配套从入门到实战教程，打开即用无需安装。">
+  <meta name="keywords" content="Linux命令学习,Linux在线终端,Linux教程,Linux入门,ls cd grep,常用命令">
+  <link rel="stylesheet" href="../assets/css/style.css?v=5">
+  <style>
+    /* ===== Linux 工具专属样式 ===== */
+    .lx-app { display: flex; flex-direction: column; height: calc(100vh - 64px); }
+    .lx-toolbar {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 20px; background: var(--card-bg);
+      border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .lx-toolbar button {
+      padding: 6px 14px; border: 1px solid var(--border);
+      border-radius: 6px; background: var(--bg); cursor: pointer; font-size: 14px;
+    }
+    .lx-toolbar button:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .lx-toolbar .spacer { flex: 1; }
+    .lx-main { display: flex; flex: 1; overflow: hidden; }
+
+    /* 左侧：文件系统树 */
+    .lx-sidebar {
+      width: 240px; min-width: 200px; background: var(--card-bg);
+      border-right: 1px solid var(--border); overflow-y: auto; padding: 12px;
+    }
+    .lx-sidebar h4 { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; }
+    .lx-tree { font-family: 'Consolas', 'Monaco', monospace; font-size: 13px; }
+    .lx-node { padding: 3px 6px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+    .lx-node:hover { background: var(--bg); }
+    .lx-node.dir { font-weight: 600; color: #1e293b; }
+    .lx-node.file { color: var(--text-muted); }
+    .lx-node.current { background: #f1f5f9; color: var(--primary); }
+    .lx-env { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .env-line { font-size: 12px; color: var(--text-muted); line-height: 1.7; font-family: Consolas, monospace; }
+
+    /* 中间：终端 + 输入 */
+    .lx-center { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .lx-term-wrap { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    .lx-term {
+      flex: 1 1 55%; overflow: auto; padding: 14px 16px;
+      background: #0f172a; color: #e2e8f0;
+      font-family: 'Consolas', 'Monaco', monospace; font-size: 13.5px; line-height: 1.65;
+    }
+    .lx-term .welcome { color: #94a3b8; margin-bottom: 4px; }
+    .lx-term .line { white-space: pre-wrap; word-break: break-word; }
+    .lx-term .prompt { color: #34d399; }
+    .lx-term .cmd { color: #f8fafc; }
+    .lx-term .err { color: #f87171; }
+    .lx-term .out { color: #cbd5e1; }
+    .lx-term .ok { color: #86efac; }
+    .lx-input-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 12px; background: #1e293b; border-top: 1px solid #334155;
+    }
+    .lx-input-row .prompt { color: #34d399; font-family: Consolas, monospace; font-size: 13.5px; white-space: nowrap; }
+    .lx-input {
+      flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+      color: #f8fafc; font-family: 'Consolas', 'Monaco', monospace; font-size: 14px;
+      padding: 6px 2px;
+    }
+    .lx-input::placeholder { color: #64748b; }
+    .btn-run {
+      padding: 7px 18px; background: var(--success); color: #fff; border: none;
+      border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px;
+    }
+    .btn-run:hover { background: #059669; }
+    .btn-secondary {
+      padding: 6px 14px; background: #fff; color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; cursor: pointer; font-size: 13px;
+    }
+    .btn-secondary:hover { background: var(--bg); }
+    .lx-status { margin-left: auto; font-size: 13px; color: #94a3b8; font-family: Consolas, monospace; }
+
+    /* 右侧：课程面板 */
+    .lx-lessons {
+      width: 300px; min-width: 260px; background: var(--card-bg);
+      border-left: 1px solid var(--border); overflow-y: auto; padding: 16px;
+    }
+    .lesson-group { margin-bottom: 20px; }
+    .lesson-group-title {
+      font-size: 13px; font-weight: 700; color: var(--primary);
+      margin-bottom: 8px; padding-bottom: 4px; border-bottom: 2px solid var(--primary);
+    }
+    .lesson-item {
+      display: block; padding: 8px 10px; border-radius: 6px; cursor: pointer;
+      font-size: 14px; color: var(--text); margin-bottom: 2px;
+    }
+    .lesson-item:hover { background: var(--bg); }
+    .lesson-item.active { background: #f1f5f9; color: var(--primary); font-weight: 600; }
+
+    /* 教程内容弹层 */
+    .lesson-modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 1000;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .lesson-content {
+      background: #fff; border-radius: 12px; max-width: 680px; width: 100%;
+      max-height: 85vh; overflow-y: auto; padding: 32px;
+    }
+    .lesson-content h2 { color: var(--primary); margin-bottom: 16px; }
+    .lesson-content p { margin-bottom: 12px; line-height: 1.8; color: var(--text); }
+    .lesson-content pre {
+      background: #1e293b; color: #e2e8f0; padding: 16px; border-radius: 8px;
+      overflow-x: auto; margin: 12px 0; font-size: 13px; line-height: 1.6;
+    }
+    .lesson-content code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+    .lesson-actions { display: flex; gap: 12px; margin-top: 20px; }
+    .lesson-actions button { padding: 10px 20px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; }
+    .btn-load { background: var(--primary); color: #fff; }
+    .btn-close { background: var(--border); color: var(--text); }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 900px) {
+      .lx-sidebar { width: 180px; min-width: 160px; }
+      .lx-lessons { display: none; }
+    }
+    @media (max-width: 640px) {
+      .lx-sidebar { display: none; }
+    }
+  </style>
+
+  <!-- 百度统计 -->
+  <script>
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "https://hm.baidu.com/hm.js?78a1b20e8469a95c435d81b8d0797706";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
+</head>
+<body class="tools-theme">
+
+<div class="lx-app">
+  <!-- 工具栏 -->
+  <div class="lx-toolbar">
+    <button id="btn-sample" title="执行示例命令">示例命令</button>
+    <button id="btn-clear" title="清空终端">清空终端</button>
+    <button id="btn-reset" title="恢复初始文件系统">重置文件系统</button>
+    <span class="spacer"></span>
+    <span class="lx-status" id="lx-status">就绪</span>
+  </div>
+
+  <!-- 主体三栏 -->
+  <div class="lx-main">
+    <!-- 左侧：文件系统 -->
+    <aside class="lx-sidebar">
+      <h4>文件系统</h4>
+      <div class="lx-tree" id="lx-tree"></div>
+      <div class="lx-env">
+        <h4>运行环境</h4>
+        <div class="env-line" id="lx-env-info"></div>
+      </div>
+    </aside>
+
+    <!-- 中间：终端 + 输出 -->
+    <div class="lx-center">
+      <div class="lx-term-wrap">
+        <div class="lx-term" id="lx-term"></div>
+        <div class="lx-input-row">
+          <span class="prompt" id="lx-prompt">user@linux:~$</span>
+          <input id="lx-input" class="lx-input" autocomplete="off" spellcheck="false"
+            placeholder="输入命令后回车，例如 ls ，输入 help 查看全部命令">
+          <button class="btn-run" id="btn-run">▶ 运行</button>
+        </div>
+      </div>
+      <div id="ad-bottom"></div>
+    </div>
+
+    <!-- 右侧：课程 -->
+    <aside class="lx-lessons" id="lessons">
+      <h4 style="font-size:14px;margin-bottom:12px;color:var(--text)">Linux 教程</h4>
+      <div id="lesson-list"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- 教程内容弹层 -->
+<div class="lesson-modal hidden" id="lesson-modal">
+  <div class="lesson-content" id="lesson-content"></div>
+</div>
+
+<script src="../assets/js/tracker.js?v=2" data-site="tools"></script>
+<script src="../assets/js/common.js?v=2"></script>
+<script>
+App.mount({
+  site: 'tools',
+  brand: 'Linux 命令学习',
+  brandIcon: '🐧',
+  nav: [
+    { label: '工具箱', href: 'index.html' },
+    { label: 'Linux 学习', href: 'linux.html' }
+  ]
+});
+document.getElementById('ad-bottom').appendChild(App.ad('leaderboard'));
+if (window.MTA) MTA.track('view_tool', { tool: 'linux' });
+
+/* ===================== 工具函数 ===================== */
+const $ = id => document.getElementById(id);
+const term = $('lx-term');
+const input = $('lx-input');
+const HOME = '/home/user';
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/* ===================== 虚拟文件系统 ===================== */
+function makeFile(content, mode) {
+  return { type: 'file', content: content || '', mode: mode || '-rw-r--r--' };
+}
+
+function initialFs() {
+  return {
+    type: 'dir', mode: 'drwxr-xr-x', children: {
+      home: {
+        type: 'dir', mode: 'drwxr-xr-x', children: {
+          user: {
+            type: 'dir', mode: 'drwxr-xr-x', children: {
+              'readme.txt': makeFile([
+                '欢迎使用 Linux 命令学习终端！',
+                '',
+                '这里是模拟的 Linux 文件系统，所有命令都在浏览器本地执行。',
+                '建议从右侧「Linux 教程」开始，按课程一节节练习。',
+                '输入 help 可以查看本终端支持的全部命令。'
+              ].join('\n')),
+              'notes.txt': makeFile([
+                '学习计划',
+                '1. 熟悉 ls cd pwd 等目录命令',
+                '2. 练习创建文件和目录',
+                '3. 学会用 grep 搜索文本',
+                '4. 掌握管道组合命令',
+                '加油！'
+              ].join('\n')),
+              docs: {
+                type: 'dir', mode: 'drwxr-xr-x', children: {
+                  'guide.txt': makeFile([
+                    'Linux 路径说明',
+                    '/      根目录',
+                    '~      当前用户的家目录，这里是 /home/user',
+                    '.      当前目录',
+                    '..     上一级目录'
+                  ].join('\n'))
+                }
+              }
+            }
+          }
+        }
+      },
+      tmp: { type: 'dir', mode: 'drwxrwxrwx', children: {} }
+    }
+  };
+}
+
+let fs = initialFs();
+let cwd = HOME;
+let historyList = [];
+let histIdx = 0;
+
+function tokenize(str) {
+  const tokens = [];
+  let cur = '', q = null;
+  for (let i = 0; i < str.length; i++) {
+    const c = str[i];
+    if (q) {
+      if (c === q) q = null; else cur += c;
+    } else if (c === '"' || c === "'") {
+      q = c;
+    } else if (/\s/.test(c)) {
+      if (cur) { tokens.push(cur); cur = ''; }
+    } else {
+      cur += c;
+    }
+  }
+  if (cur) tokens.push(cur);
+  return tokens;
+}
+
+function expandTilde(p) {
+  if (p === '~') return HOME;
+  if (p.startsWith('~/')) return HOME + p.slice(1);
+  return p;
+}
+
+function normPath(p) {
+  p = expandTilde(p);
+  if (!p.startsWith('/')) p = (cwd === '/' ? '/' : cwd + '/') + p;
+  const stack = [];
+  p.split('/').forEach(part => {
+    if (!part || part === '.') return;
+    if (part === '..') { if (stack.length) stack.pop(); }
+    else stack.push(part);
+  });
+  return '/' + stack.join('/');
+}
+
+function splitParent(path) {
+  const idx = path.lastIndexOf('/');
+  const parent = idx <= 0 ? '/' : path.slice(0, idx);
+  const name = path.slice(idx + 1);
+  return { parent, name };
+}
+
+function getNode(path) {
+  if (path === '/') return fs;
+  const parts = path.split('/').filter(Boolean);
+  let node = fs;
+  for (const p of parts) {
+    if (!node || node.type !== 'dir') return null;
+    node = node.children[p];
+  }
+  return node || null;
+}
+
+function getParent(path) {
+  const { parent, name } = splitParent(path);
+  return { parentNode: getNode(parent), name, parentPath: parent };
+}
+
+function displayPath(p) {
+  if (p === HOME) return '~';
+  if (p.startsWith(HOME + '/')) return '~' + p.slice(HOME.length);
+  return p;
+}
+
+function deepCopy(node) {
+  return JSON.parse(JSON.stringify(node));
+}
+
+/* ===================== 终端输出 ===================== */
+function appendLine(html, cls) {
+  const div = document.createElement('div');
+  div.className = 'line' + (cls ? ' ' + cls : '');
+  div.innerHTML = html;
+  term.appendChild(div);
+  term.scrollTop = term.scrollHeight;
+}
+
+function appendPromptLine(prompt, cmd) {
+  appendLine('<span class="prompt">' + esc(prompt) + '</span> <span class="cmd">' + esc(cmd) + '</span>');
+}
+
+function printOut(text, cls) {
+  if (!text) return;
+  text = String(text).replace(/\n$/, '');
+  text.split('\n').forEach(l => appendLine(esc(l), cls || 'out'));
+}
+
+function welcome() {
+  appendLine('🐧 Linux 命令学习终端（模拟环境，所有命令在浏览器本地执行）', 'welcome');
+  appendLine('支持 ls、cd、pwd、mkdir、touch、cat、echo、cp、mv、rm、grep、wc、head、tail、sort、uniq、chmod 等命令', 'welcome');
+  appendLine('输入 help 查看全部命令，按 ↑ ↓ 浏览历史命令，按 Tab 补全命令名', 'welcome');
+  appendLine('');
+}
+
+/* ===================== 命令实现 ===================== */
+function cmdHelp() {
+  const rows = [
+    ['ls [路径]', '列出目录内容，-l 显示详细信息'],
+    ['cd [路径]', '切换目录，cd 或 cd ~ 回家目录'],
+    ['pwd', '显示当前所在目录'],
+    ['mkdir [-p] 目录', '创建目录，-p 递归创建多级目录'],
+    ['touch 文件', '创建空文件'],
+    ['cat 文件', '查看文件内容'],
+    ['echo 文本 > 文件', '输出文本，> 覆盖写入，>> 追加写入'],
+    ['cp 源 目标', '复制文件或目录（-r 复制目录）'],
+    ['mv 源 目标', '移动或重命名'],
+    ['rm 文件', '删除文件，-r 删除目录'],
+    ['grep [-n] 关键字 文件', '搜索包含关键字的行'],
+    ['wc [-l] 文件', '统计行数、单词数、字符数'],
+    ['head / tail [-n N] 文件', '查看文件开头 / 末尾 N 行'],
+    ['sort [-r] / uniq', '排序 / 去重相邻重复行'],
+    ['chmod +x 文件', '给文件加可执行权限'],
+    ['clear', '清空终端'],
+    ['whoami / uname / date', '查看当前用户 / 系统 / 时间'],
+    ['history', '查看历史命令']
+  ];
+  const width = 26;
+  return { out: rows.map(r => r[0].padEnd(width, ' ') + r[1]).join('\n') };
+}
+
+function cmdLs(args) {
+  let long = false;
+  let target = '';
+  args.forEach(a => {
+    if (a.startsWith('-')) {
+      if (a.includes('l')) long = true;
+    } else {
+      target = a;
+    }
+  });
+  const path = target ? normPath(target) : cwd;
+  const node = getNode(path);
+  if (!node) return { err: "ls: 无法访问 '" + target + "': 没有那个文件或目录" };
+  if (node.type === 'file') return { out: displayPath(path).split('/').pop() };
+  const names = Object.keys(node.children).sort();
+  if (!names.length) return { out: '' };
+  if (!long) {
+    return { out: names.map(n => n + (node.children[n].type === 'dir' ? '/' : '')).join('  ') };
+  }
+  const lines = names.map(n => {
+    const c = node.children[n];
+    const isDir = c.type === 'dir';
+    const size = isDir ? 4096 : c.content.length;
+    const mode = c.mode || (isDir ? 'drwxr-xr-x' : '-rw-r--r--');
+    return mode + ' 1 user user ' + String(size).padStart(5, ' ') + ' 12月 28 10:00 ' + n + (isDir ? '/' : '');
+  });
+  return { out: lines.join('\n') };
+}
+
+function cmdCd(args) {
+  const target = args[0] || '~';
+  const path = normPath(target);
+  const node = getNode(path);
+  if (!node) return { err: "cd: " + target + ": 没有那个文件或目录" };
+  if (node.type !== 'dir') return { err: "cd: " + target + ": 不是目录" };
+  cwd = path;
+  return {};
+}
+
+function cmdMkdir(args) {
+  let recursive = false;
+  const items = [];
+  args.forEach(a => { if (a === '-p') recursive = true; else items.push(a); });
+  if (!items.length) return { err: 'mkdir: 缺少操作数' };
+  const errs = [];
+  items.forEach(t => {
+    const path = normPath(t);
+    const { parentNode, name, parentPath } = getParent(path);
+    if (!name) { errs.push("mkdir: 无法创建 '" + t + "'"); return; }
+    if (parentNode && parentNode.type === 'dir') {
+      if (parentNode.children[name]) {
+        if (recursive && parentNode.children[name].type === 'dir') return;
+        errs.push("mkdir: 无法创建目录 '" + t + "': 文件已存在");
+      } else {
+        parentNode.children[name] = { type: 'dir', mode: 'drwxr-xr-x', children: {} };
+      }
+      return;
+    }
+    if (!recursive) {
+      errs.push("mkdir: 无法创建目录 '" + t + "': 没有那个文件或目录");
+      return;
+    }
+    // -p：逐级创建
+    const parts = path.split('/').filter(Boolean);
+    let node = fs;
+    const cur = [];
+    parts.forEach(p => {
+      cur.push(p);
+      if (node.type !== 'dir') return;
+      if (!node.children[p]) node.children[p] = { type: 'dir', mode: 'drwxr-xr-x', children: {} };
+      node = node.children[p];
+    });
+  });
+  return errs.length ? { err: errs.join('\n') } : {};
+}
+
+function cmdTouch(args) {
+  if (!args.length) return { err: 'touch: 缺少文件操作数' };
+  const errs = [];
+  args.forEach(t => {
+    const path = normPath(t);
+    const { parentNode, name } = getParent(path);
+    if (!parentNode || parentNode.type !== 'dir') {
+      errs.push("touch: 无法创建 '" + t + "': 没有那个文件或目录");
+    } else if (!parentNode.children[name]) {
+      parentNode.children[name] = makeFile('', '-rw-r--r--');
+    }
+  });
+  return errs.length ? { err: errs.join('\n') } : {};
+}
+
+function cmdCat(args, stdin) {
+  if (!args.length) return { out: stdin !== undefined ? stdin : '' };
+  const outs = [];
+  const errs = [];
+  args.forEach(t => {
+    const path = normPath(t);
+    const node = getNode(path);
+    if (!node) errs.push("cat: " + t + ": 没有那个文件或目录");
+    else if (node.type === 'dir') errs.push("cat: " + t + ": 是一个目录");
+    else outs.push(node.content);
+  });
+  const res = {};
+  if (outs.length) res.out = outs.join('\n');
+  if (errs.length) res.err = errs.join('\n');
+  return res;
+}
+
+function cmdEcho(args) {
+  return { out: args.join(' ') + '\n' };
+}
+
+function cmdRm(args) {
+  let recursive = false;
+  const items = [];
+  args.forEach(a => {
+    if (a === '-r' || a === '-rf' || a === '-fr' || a === '-R') recursive = true;
+    else if (a.startsWith('-')) return;
+    else items.push(a);
+  });
+  if (!items.length) return { err: 'rm: 缺少操作数' };
+  const errs = [];
+  items.forEach(t => {
+    if (t === '/' || normPath(t) === '/') { errs.push('rm: 拒绝删除根目录'); return; }
+    const path = normPath(t);
+    const { parentNode, name } = getParent(path);
+    if (!parentNode || !parentNode.children[name]) {
+      errs.push("rm: 无法删除 '" + t + "': 没有那个文件或目录");
+      return;
+    }
+    if (parentNode.children[name].type === 'dir' && !recursive) {
+      errs.push("rm: 无法删除 '" + t + "': 是一个目录（使用 -r 递归删除）");
+      return;
+    }
+    delete parentNode.children[name];
+  });
+  return errs.length ? { err: errs.join('\n') } : {};
+}
+
+function cmdCp(args) {
+  let recursive = false;
+  const items = [];
+  args.forEach(a => { if (a === '-r' || a === '-R') recursive = true; else items.push(a); });
+  if (items.length < 2) return { err: 'cp: 缺少目标文件操作数' };
+  const src = normPath(items[0]);
+  const dst = normPath(items[1]);
+  const srcNode = getNode(src);
+  if (!srcNode) return { err: "cp: 无法获取 '" + items[0] + "': 没有那个文件或目录" };
+  if (srcNode.type === 'dir' && !recursive) return { err: "cp: 未指定 -r，略过目录 '" + items[0] + "'" };
+  const { parentNode, name } = getParent(dst);
+  if (!parentNode || parentNode.type !== 'dir') return { err: "cp: 无法创建 '" + items[1] + "': 没有那个文件或目录" };
+  if (parentNode.children[name] && parentNode.children[name].type === 'dir') {
+    parentNode.children[name].children[src.split('/').pop()] = deepCopy(srcNode);
+  } else {
+    parentNode.children[name] = deepCopy(srcNode);
+  }
+  return {};
+}
+
+function cmdMv(args) {
+  if (args.length < 2) return { err: 'mv: 缺少目标文件操作数' };
+  const src = normPath(args[0]);
+  const dst = normPath(args[1]);
+  const srcNode = getNode(src);
+  if (!srcNode) return { err: "mv: 无法获取 '" + args[0] + "': 没有那个文件或目录" };
+  if (src === dst) return {};
+  const sp = getParent(src);
+  const dp = getParent(dst);
+  if (!dp.parentNode || dp.parentNode.type !== 'dir') return { err: "mv: 无法创建 '" + args[1] + "': 没有那个文件或目录" };
+  delete sp.parentNode.children[sp.name];
+  if (dp.parentNode.children[dp.name] && dp.parentNode.children[dp.name].type === 'dir') {
+    dp.parentNode.children[dp.name].children[src.split('/').pop()] = srcNode;
+  } else {
+    dp.parentNode.children[dp.name] = srcNode;
+  }
+  return {};
+}
+
+/* 管道里需要读取 stdin 的命令统一处理 */
+function getInputText(args, stdin, startIndex) {
+  if (stdin !== undefined && args.length <= startIndex) return { text: stdin };
+  const t = args[startIndex];
+  if (!t) return { text: '' };
+  const node = getNode(normPath(t));
+  if (!node) return { err: "无法访问 '" + t + "': 没有那个文件或目录" };
+  if (node.type === 'dir') return { err: "'" + t + "' 是一个目录" };
+  return { text: node.content };
+}
+
+function cmdGrep(args, stdin) {
+  let lineNo = false, ignoreCase = false;
+  const rest = [];
+  args.forEach(a => {
+    if (a.startsWith('-') && a.length > 1) {
+      if (a.includes('n')) lineNo = true;
+      if (a.includes('i')) ignoreCase = true;
+    } else rest.push(a);
+  });
+  const pattern = rest.shift();
+  if (pattern === undefined) return { err: 'grep: 缺少搜索模式' };
+  const r = getInputText(rest, stdin, 0);
+  if (r.err) return { err: 'grep: ' + r.err };
+  const lines = r.text.split('\n');
+  const needle = ignoreCase ? pattern.toLowerCase() : pattern;
+  const out = [];
+  lines.forEach((l, i) => {
+    const hay = ignoreCase ? l.toLowerCase() : l;
+    if (hay.indexOf(needle) !== -1) out.push((lineNo ? String(i + 1) + ':' : '') + l);
+  });
+  return { out: out.join('\n') };
+}
+
+function cmdWc(args, stdin) {
+  let onlyLines = false;
+  const rest = [];
+  args.forEach(a => { if (a === '-l') onlyLines = true; else rest.push(a); });
+  const r = getInputText(rest, stdin, 0);
+  if (r.err) return { err: 'wc: ' + r.err };
+  const name = rest[0] && !(stdin !== undefined && rest.length === 0) ? rest[0] : '';
+  const text = r.text;
+  const lines = text ? text.split('\n').length - (text.endsWith('\n') ? 1 : 0) : 0;
+  const words = text.split(/\s+/).filter(Boolean).length;
+  const chars = text.length;
+  if (onlyLines) return { out: String(lines).padStart(4, ' ') + ' ' + name };
+  return { out: String(lines).padStart(4, ' ') + String(words).padStart(4, ' ') + String(chars).padStart(4, ' ') + ' ' + name };
+}
+
+function cmdHeadTail(args, stdin, isTail) {
+  let n = 10;
+  const rest = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '-n') { n = parseInt(args[i + 1], 10) || 10; i++; }
+    else if (/^-\d+$/.test(args[i])) { n = parseInt(args[i].slice(1), 10); }
+    else rest.push(args[i]);
+  }
+  const r = getInputText(rest, stdin, 0);
+  if (r.err) return { err: (isTail ? 'tail: ' : 'head: ') + r.err };
+  const lines = r.text.split('\n');
+  if (lines.length && lines[lines.length - 1] === '') lines.pop();
+  const out = isTail ? lines.slice(-n) : lines.slice(0, n);
+  return { out: out.join('\n') };
+}
+
+function cmdSort(args, stdin) {
+  let reverse = false;
+  const rest = [];
+  args.forEach(a => { if (a === '-r') reverse = true; else rest.push(a); });
+  const r = getInputText(rest, stdin, 0);
+  if (r.err) return { err: 'sort: ' + r.err };
+  const lines = r.text.split('\n').filter((l, i, arr) => !(i === arr.length - 1 && l === ''));
+  lines.sort((a, b) => a.localeCompare(b, 'zh'));
+  if (reverse) lines.reverse();
+  return { out: lines.join('\n') };
+}
+
+function cmdUniq(args, stdin) {
+  const r = getInputText(args, stdin, 0);
+  if (r.err) return { err: 'uniq: ' + r.err };
+  const lines = r.text.split('\n').filter((l, i, arr) => !(i === arr.length - 1 && l === ''));
+  const out = [];
+  lines.forEach(l => { if (out[out.length - 1] !== l) out.push(l); });
+  return { out: out.join('\n') };
+}
+
+function cmdChmod(args) {
+  if (args.length < 2) return { err: 'chmod: 缺少操作数' };
+  const mode = args[0];
+  const path = normPath(args[1]);
+  const node = getNode(path);
+  if (!node) return { err: "chmod: 无法访问 '" + args[1] + "': 没有那个文件或目录" };
+  if (node.type === 'dir') return { err: 'chmod: 对目录权限的修改仅作演示，未生效' };
+  if (mode === '+x') node.mode = '-rwxr-xr-x';
+  else if (mode === '-x') node.mode = '-rw-r--r--';
+  else if (/^[0-7]{3}$/.test(mode)) {
+    const map = { '7': 'rwx', '6': 'rw-', '5': 'r-x', '4': 'r--', '0': '---' };
+    node.mode = '-' + map[mode[0]] + map[mode[1]] + map[mode[2]];
+  } else {
+    return { err: 'chmod: 不支持的权限写法，试试 chmod +x 文件' };
+  }
+  return {};
+}
+
+function cmdHistory() {
+  return { out: historyList.map((c, i) => String(i + 1).padStart(4, ' ') + '  ' + c).join('\n') };
+}
+
+/* ===================== 命令分发 ===================== */
+const COMMANDS = ['ls', 'cd', 'pwd', 'mkdir', 'touch', 'cat', 'echo', 'rm', 'cp', 'mv',
+  'grep', 'wc', 'head', 'tail', 'sort', 'uniq', 'chmod', 'clear', 'help', 'whoami',
+  'uname', 'date', 'history'];
+
+function execSegment(segment, stdin) {
+  segment = segment.trim();
+  if (!segment) return {};
+
+  // 解析重定向 > / >>
+  let redirect = null;
+  let body = segment;
+  const m = /^(.*?)\s*(>>|>)\s*(\S+)\s*$/.exec(segment);
+  if (m) {
+    body = m[1].trim();
+    redirect = { op: m[2], target: m[3] };
+  }
+
+  const tokens = tokenize(body);
+  if (!tokens.length) return {};
+  const cmd = tokens[0];
+  const args = tokens.slice(1);
+  let res = {};
+
+  switch (cmd) {
+    case 'pwd': res = { out: cwd }; break;
+    case 'ls': res = cmdLs(args); break;
+    case 'cd': res = cmdCd(args); break;
+    case 'mkdir': res = cmdMkdir(args); break;
+    case 'touch': res = cmdTouch(args); break;
+    case 'cat': res = cmdCat(args, stdin); break;
+    case 'echo': res = cmdEcho(args); break;
+    case 'rm': res = cmdRm(args); break;
+    case 'cp': res = cmdCp(args); break;
+    case 'mv': res = cmdMv(args); break;
+    case 'grep': res = cmdGrep(args, stdin); break;
+    case 'wc': res = cmdWc(args, stdin); break;
+    case 'head': res = cmdHeadTail(args, stdin, false); break;
+    case 'tail': res = cmdHeadTail(args, stdin, true); break;
+    case 'sort': res = cmdSort(args, stdin); break;
+    case 'uniq': res = cmdUniq(args, stdin); break;
+    case 'chmod': res = cmdChmod(args); break;
+    case 'help': res = cmdHelp(); break;
+    case 'whoami': res = { out: 'user' }; break;
+    case 'uname': res = { out: args.includes('-a') ? 'Linux linux-study 6.1.0 #1 SMP x86_64 GNU/Linux' : 'Linux' }; break;
+    case 'date': res = { out: new Date().toString() }; break;
+    case 'history': res = cmdHistory(); break;
+    case 'clear': return { clear: true };
+    default:
+      return { err: cmd + ': 未找到命令（本终端支持的命令见 help）' };
+  }
+
+  if (redirect && !res.err) {
+    const target = normPath(redirect.target);
+    const { parentNode, name } = getParent(target);
+    if (!parentNode || parentNode.type !== 'dir') {
+      return { err: 'bash: ' + redirect.target + ': 没有那个文件或目录' };
+    }
+    const content = res.out || '';
+    const exist = parentNode.children[name];
+    if (redirect.op === '>') {
+      if (exist && exist.type === 'dir') return { err: 'bash: ' + redirect.target + ': 是一个目录' };
+      parentNode.children[name] = makeFile(content, exist ? exist.mode : '-rw-r--r--');
+    } else {
+      if (exist && exist.type === 'dir') return { err: 'bash: ' + redirect.target + ': 是一个目录' };
+      if (exist) exist.content += content;
+      else parentNode.children[name] = makeFile(content, '-rw-r--r--');
+    }
+    return {};
+  }
+  return res;
+}
+
+function execLine(line) {
+  // 支持简单管道：cat notes.txt | grep 学习 | wc -l
+  const segments = line.split('|');
+  let stdin;
+  let last = {};
+  let clearFlag = false;
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i].trim();
+    if (!seg) continue;
+    const res = execSegment(seg, i === 0 ? undefined : stdin);
+    if (res.clear) { clearFlag = true; break; }
+    last = res;
+    if (res.err) break;
+    // 管道中只传递最后一个换行符保留
+    stdin = (res.out || '');
+  }
+  return clearFlag ? { clear: true } : last;
+}
+
+/* ===================== 终端交互 ===================== */
+function promptText() {
+  return 'user@linux:' + displayPath(cwd) + '$';
+}
+
+function updatePrompt() {
+  $('lx-prompt').textContent = promptText();
+}
+
+function executeLine(raw) {
+  const line = raw;
+  appendPromptLine(promptText(), line);
+  if (line.trim()) {
+    historyList.push(line);
+    histIdx = historyList.length;
+  }
+  const res = execLine(line);
+  if (res.clear) {
+    clearTerminal();
+    updateAll();
+    return;
+  }
+  if (res.err) printOut(res.err, 'err');
+  else if (res.out) printOut(res.out, 'out');
+  updateAll();
+}
+
+function clearTerminal() {
+  term.innerHTML = '';
+}
+
+function updateAll() {
+  updatePrompt();
+  renderTree();
+  updateEnv();
+}
+
+function updateEnv() {
+  const count = countNodes(fs);
+  $('lx-env-info').innerHTML =
+    '用户：user@linux<br>当前目录：' + esc(displayPath(cwd)) + '<br>文件系统：' + count[1] + ' 个文件，' + count[0] + ' 个目录';
+}
+
+function countNodes(node) {
+  let dirs = 0, files = 0;
+  if (node.type === 'dir') {
+    dirs++;
+    Object.keys(node.children).forEach(k => {
+      const c = countNodes(node.children[k]);
+      dirs += c[0]; files += c[1];
+    });
+  } else {
+    files++;
+  }
+  return [dirs, files];
+}
+
+/* 左侧文件系统树 */
+function renderTree() {
+  const box = $('lx-tree');
+  box.innerHTML = '';
+  function walk(node, path, name, depth, isRoot) {
+    const el = document.createElement('div');
+    el.className = 'lx-node ' + (node.type === 'dir' ? 'dir' : 'file') +
+      (path === cwd ? ' current' : '');
+    el.style.paddingLeft = (6 + depth * 14) + 'px';
+    el.textContent = (node.type === 'dir' ? '📁 ' : '📄 ') + name;
+    el.onclick = () => {
+      if (node.type === 'dir') {
+        input.value = 'cd ' + path;
+        input.focus();
+      } else {
+        input.value = 'cat ' + path;
+        input.focus();
+      }
+    };
+    box.appendChild(el);
+    if (node.type === 'dir') {
+      Object.keys(node.children).sort().forEach(n => {
+        walk(node.children[n], path === '/' ? '/' + n : path + '/' + n, n, depth + 1, false);
+      });
+    }
+  }
+  walk(fs, '/', '/', 0, true);
+}
+
+/* 工具栏 */
+$('btn-sample').onclick = () => {
+  const sample = [
+    'pwd',
+    'ls',
+    'cat readme.txt',
+    'mkdir projects',
+    'cd projects',
+    'echo "hello linux" > hello.txt',
+    'cat hello.txt',
+    'ls -l',
+    'cd ..',
+    'rm -r projects'
+  ];
+  sample.forEach(c => executeLine(c));
+  input.focus();
+};
+
+$('btn-clear').onclick = () => {
+  clearTerminal();
+  input.focus();
+};
+
+$('btn-reset').onclick = () => {
+  fs = initialFs();
+  cwd = HOME;
+  historyList = [];
+  histIdx = 0;
+  clearTerminal();
+  welcome();
+  updateAll();
+  setStatus('已重置文件系统');
+  input.focus();
+};
+
+function setStatus(msg) { $('lx-status').textContent = msg; }
+
+$('btn-run').onclick = () => {
+  const v = input.value;
+  if (!v.trim()) return;
+  input.value = '';
+  executeLine(v);
+  input.focus();
+};
+
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const v = input.value;
+    if (!v.trim()) return;
+    input.value = '';
+    executeLine(v);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (histIdx > 0) {
+      histIdx--;
+      input.value = historyList[histIdx] || '';
+    }
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (histIdx < historyList.length) {
+      histIdx++;
+      input.value = historyList[histIdx] || '';
+    }
+  } else if (e.key === 'Tab') {
+    e.preventDefault();
+    const v = input.value.trim();
+    if (v && !v.includes(' ')) {
+      const m = COMMANDS.filter(c => c.startsWith(v));
+      if (m.length === 1) input.value = m[0] + ' ';
+    }
+  }
+});
+
+/* ===================== 课程数据 ===================== */
+const LESSONS = [
+  {
+    group: '入门基础',
+    title: '1. pwd 与 ls',
+    code: 'pwd\nls\nls -l',
+    html: `<h2>pwd 与 ls</h2>
+      <p><code>pwd</code> 显示当前所在目录；<code>ls</code> 列出当前目录下的文件与文件夹。</p>
+      <p>加上 <code>-l</code> 会把权限、大小、时间都列出来，文件夹名字后面带 <code>/</code>。</p>
+      <pre>pwd
+ls
+ls -l</pre>
+      <p>也可以给 ls 指定目录：<code>ls docs</code> 会列出 docs 目录里的内容。</p>`
+  },
+  {
+    group: '入门基础',
+    title: '2. cd 切换目录',
+    code: 'pwd\ncd docs\npwd\nls\ncd ..\npwd\ncd ~',
+    html: `<h2>cd 切换目录</h2>
+      <p><code>cd 目录名</code> 进入目录，<code>cd ..</code> 回到上一级，<code>cd</code> 或 <code>cd ~</code> 直接回家目录。</p>
+      <pre>cd docs
+pwd          # 显示 /home/user/docs
+cd ..
+pwd          # 回到 /home/user</pre>
+      <p>路径分绝对路径和相对路径：<code>/</code> 开头的绝对路径从根目录算起，其余从当前目录算起。</p>`
+  },
+  {
+    group: '入门基础',
+    title: '3. mkdir 与 touch',
+    code: 'mkdir demo\ntouch demo/hello.txt\nls\nls demo',
+    html: `<h2>mkdir 与 touch</h2>
+      <p><code>mkdir 名字</code> 创建目录，加 <code>-p</code> 可以一次创建多级目录：<code>mkdir -p a/b/c</code>。</p>
+      <p><code>touch 文件名</code> 创建空文件，如果文件已存在则不会覆盖内容。</p>
+      <pre>mkdir demo
+touch demo/hello.txt
+ls demo</pre>`
+  },
+  {
+    group: '入门基础',
+    title: '4. cat 查看文件',
+    code: 'cat readme.txt\ncat docs/guide.txt',
+    html: `<h2>cat 查看文件</h2>
+      <p><code>cat 文件名</code> 把整个文件内容打印到终端，适合看小文件。</p>
+      <pre>cat readme.txt
+cat docs/guide.txt</pre>
+      <p>文件很大时别用 cat，改用 <code>head</code>、<code>tail</code> 只看部分内容。</p>`
+  },
+  {
+    group: '入门基础',
+    title: '5. echo 与重定向',
+    code: 'echo "Hello Linux"\necho "第一行" > test.txt\necho "第二行" >> test.txt\ncat test.txt',
+    html: `<h2>echo 与重定向</h2>
+      <p><code>echo 文本</code> 直接把文本打印出来；配合 <code>&gt;</code> 可以把输出写进文件（覆盖），<code>&gt;&gt;</code> 是追加。</p>
+      <pre>echo "第一行" > test.txt
+echo "第二行" >> test.txt
+cat test.txt</pre>
+      <p>注意：<code>&gt;</code> 会清空原文件再写，<code>&gt;&gt;</code> 保留原有内容。</p>`
+  },
+  {
+    group: '入门基础',
+    title: '6. cp 与 mv',
+    code: 'echo "原始内容" > a.txt\ncp a.txt b.txt\ncat b.txt\nmv b.txt c.txt\nls\nmv c.txt docs/',
+    html: `<h2>cp 与 mv</h2>
+      <p><code>cp 源 目标</code> 复制文件，<code>mv 源 目标</code> 移动或重命名文件。复制目录要加 <code>-r</code>。</p>
+      <pre>cp a.txt b.txt     # 复制
+mv b.txt c.txt     # 重命名
+mv c.txt docs/     # 移动到 docs 目录</pre>`
+  },
+  {
+    group: '入门基础',
+    title: '7. rm 删除',
+    code: 'echo "临时文件" > temp.txt\nrm temp.txt\nls\nmkdir junk\nrm junk\nrm -r junk',
+    html: `<h2>rm 删除</h2>
+      <p><code>rm 文件</code> 删除文件，删除目录必须加 <code>-r</code>（递归）。</p>
+      <pre>rm temp.txt
+rm -r junk</pre>
+      <p>Linux 删除没有回收站，执行前可以用 <code>ls</code> 确认目标。本终端拒绝删除根目录，防止误操作。</p>`
+  },
+  {
+    group: '入门基础',
+    title: '8. grep 搜索文本',
+    code: 'grep 学习 notes.txt\ngrep -n 目录 notes.txt',
+    html: `<h2>grep 搜索文本</h2>
+      <p><code>grep 关键字 文件</code> 找出包含关键字的行；<code>-n</code> 同时显示行号，<code>-i</code> 忽略大小写。</p>
+      <pre>grep 学习 notes.txt
+grep -n 目录 notes.txt</pre>
+      <p>grep 也可以从管道读取内容，见第 10 课。</p>`
+  },
+  {
+    group: '实战练习',
+    title: '9. wc / head / tail',
+    code: 'wc -l notes.txt\nwc notes.txt\nhead -n 2 notes.txt\ntail -n 2 notes.txt',
+    html: `<h2>wc / head / tail</h2>
+      <p><code>wc -l 文件</code> 统计行数，<code>wc 文件</code> 依次输出行数、单词数、字符数。</p>
+      <p><code>head -n N</code> 看开头 N 行，<code>tail -n N</code> 看末尾 N 行，默认都是 10 行。</p>
+      <pre>wc -l notes.txt
+head -n 2 notes.txt
+tail -n 2 notes.txt</pre>`
+  },
+  {
+    group: '实战练习',
+    title: '10. 管道组合命令',
+    code: 'sort notes.txt\ncat notes.txt | grep 学习 | wc -l',
+    html: `<h2>管道组合命令</h2>
+      <p>用 <code>|</code> 可以把前一个命令的输出交给后一个命令处理，串成流水线。</p>
+      <pre>cat notes.txt | grep 学习 | wc -l</pre>
+      <p>意思是：读取 notes.txt → 筛出含「学习」的行 → 统计行数。也可以用 <code>sort</code> 排序、<code>uniq</code> 去重。</p>`
+  }
+];
+
+let activeLesson = -1;
+
+function renderLessons() {
+  const box = $('lesson-list');
+  const groups = {};
+  LESSONS.forEach((l, i) => {
+    (groups[l.group] = groups[l.group] || []).push({ l, i });
+  });
+  box.innerHTML = '';
+  Object.keys(groups).forEach(g => {
+    const gEl = document.createElement('div');
+    gEl.className = 'lesson-group';
+    const t = document.createElement('div');
+    t.className = 'lesson-group-title';
+    t.textContent = g;
+    gEl.appendChild(t);
+    groups[g].forEach(({ l, i }) => {
+      const item = document.createElement('div');
+      item.className = 'lesson-item' + (i === activeLesson ? ' active' : '');
+      item.textContent = l.title;
+      item.onclick = () => openLesson(i);
+      gEl.appendChild(item);
+    });
+    box.appendChild(gEl);
+  });
+}
+
+function openLesson(i) {
+  activeLesson = i;
+  const l = LESSONS[i];
+  const c = $('lesson-content');
+  c.innerHTML = l.html +
+    '<div class="lesson-actions">' +
+      '<button class="btn-load" id="btn-load-lesson">在终端运行</button>' +
+      '<button class="btn-close" id="btn-close-lesson">关闭</button>' +
+    '</div>';
+  $('lesson-modal').classList.remove('hidden');
+  $('btn-close-lesson').onclick = () => $('lesson-modal').classList.add('hidden');
+  $('btn-load-lesson').onclick = () => {
+    $('lesson-modal').classList.add('hidden');
+    l.code.split('\n').forEach(line => {
+      if (line.trim()) executeLine(line);
+    });
+    input.focus();
+    setStatus('已运行：' + l.title);
+  };
+  renderLessons();
+}
+
+renderLessons();
+$('lesson-modal').addEventListener('click', e => {
+  if (e.target === $('lesson-modal')) $('lesson-modal').classList.add('hidden');
+});
+
+/* ===================== 初始化 ===================== */
+welcome();
+updateAll();
+input.focus();
+</script>
+</body>
+</html>
