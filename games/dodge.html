@@ -1,18 +1,18 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>刀光剑影 - 躲避飞刀小游戏</title>
   <meta name="description" content="扁平3D质感的躲避飞刀小游戏，WASD控制移动，躲避四面八方飞来的刀，活得越久分越高。">
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/style.css?v=5">
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; background: #0f0c29; background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%); min-height: 100vh; font-family: -apple-system, "PingFang SC", sans-serif; color: #fff; overflow-x: hidden; }
+    body { margin: 0; background: #0f172a; min-height: 100vh; font-family: -apple-system, "PingFang SC", sans-serif; color: #fff; overflow-x: hidden; }
 
     .game-wrap { max-width: 900px; margin: 0 auto; padding: 20px; }
     .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
-    .game-title { font-size: 1.6rem; font-weight: 800; background: linear-gradient(90deg,#f9d423,#ff4e50); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .game-title { font-size: 1.6rem; font-weight: 800; color: #f9d423; }
     .score-box { display: flex; gap: 16px; }
     .score-item { background: rgba(255,255,255,.1); backdrop-filter: blur(10px); padding: 8px 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,.15); text-align: center; }
     .score-item .label { font-size: .7rem; opacity: .7; }
@@ -24,9 +24,9 @@
       position: relative; width: 100%; aspect-ratio: 1/1; max-width: 600px; margin: 0 auto;
       transform: rotateX(52deg) rotateZ(0deg);
       transform-style: preserve-3d;
-      background: linear-gradient(135deg, #2d1b69 0%, #11998e 100%);
+      background: #134e4a;
       border-radius: 16px;
-      box-shadow: 0 40px 80px rgba(0,0,0,.5), inset 0 0 60px rgba(255,255,255,.1);
+      box-shadow: 0 20px 40px rgba(0,0,0,.35);
       overflow: hidden;
     }
     /* 网格地板 */
@@ -98,19 +98,25 @@
       background: rgba(15,12,41,.85); backdrop-filter: blur(8px);
       border-radius: 16px; z-index: 100; text-align: center; padding: 20px;
     }
-    .overlay h2 { font-size: 2rem; margin: 0 0 8px; background: linear-gradient(90deg,#f9d423,#ff4e50); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .overlay h2 { font-size: 2rem; margin: 0 0 8px; color: #f9d423; }
     .overlay p { opacity: .85; margin: 4px 0; }
     .btn {
       margin-top: 20px; padding: 14px 40px; font-size: 1.1rem; font-weight: 700;
-      background: linear-gradient(135deg, #f9d423, #ff4e50); color: #2d1b69;
+      background: #f9d423; color: #1e293b;
       border: none; border-radius: 30px; cursor: pointer;
-      box-shadow: 0 8px 20px rgba(255,78,80,.4);
       transition: transform .15s;
     }
     .btn:hover { transform: scale(1.05); }
     .btn:active { transform: scale(.98); }
 
     .controls-info { text-align: center; margin-top: 16px; opacity: .7; font-size: .9rem; }
+    /* 深色主题下的导流卡片 */
+    .ad-slot { background: transparent; border: none; padding: 0; min-height: 0; }
+    .sibling-card { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); }
+    .sibling-card:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.32); }
+    .sibling-body h4 { color: #f1f5f9; }
+    .sibling-body p, .sibling-arrow { color: #94a3b8; }
+    body .pay-user-bar { top: 76px; }
     .controls-info kbd { background: rgba(255,255,255,.15); padding: 4px 10px; border-radius: 6px; margin: 0 2px; }
 
     .hidden { display: none !important; }

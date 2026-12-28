@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>字数统计工具 - 在线统计中文字数、字符数、行数 | 实用工具箱</title>
+  <meta name="description" content="免费在线字数统计工具，实时统计中文字数、英文字符数、单词数、行数和阅读时长，适合写作文、论文、文案排版。">
+  <meta name="keywords" content="字数统计,字数统计工具,中文字数,字符数,行数统计,在线字数统计">
+  <link rel="canonical" href="https://cooden.github.io/admin/tools/word-count.html">
+  <link rel="stylesheet" href="../assets/css/style.css?v=5">
+
+  <!-- 百度统计 -->
+  <script>
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "https://hm.baidu.com/hm.js?78a1b20e8469a95c435d81b8d0797706";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
+</head>
+<body class="tools-theme">
+
+<main class="main">
+  <div class="container">
+    <div class="tool-page">
+      <div class="tool-content">
+        <h1>📝 字数统计</h1>
+        <p class="lead">粘贴或输入文字，实时统计字数、字符数、行数与阅读时长。</p>
+
+        <textarea id="text" class="form-control" rows="10" placeholder="在这里输入或粘贴需要统计的文字……" style="resize:vertical;line-height:1.8"></textarea>
+
+        <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn" id="copyBtn" style="background:var(--primary);color:#fff">复制文本</button>
+          <button class="btn" id="clearBtn" style="background:#fff;color:var(--text);border:1px solid var(--border)">清空</button>
+        </div>
+
+        <div class="result-box" style="margin-top:20px">
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;text-align:center" id="stats">
+            <div><div class="result-value" id="c-total" style="font-size:1.6rem">0</div><div class="result-label">总字符</div></div>
+            <div><div class="result-value" id="c-cn" style="font-size:1.6rem">0</div><div class="result-label">中文字数</div></div>
+            <div><div class="result-value" id="c-word" style="font-size:1.6rem">0</div><div class="result-label">英文单词</div></div>
+            <div><div class="result-value" id="c-line" style="font-size:1.6rem">0</div><div class="result-label">行数</div></div>
+          </div>
+          <div style="margin-top:14px;font-size:.88rem;color:var(--text-muted)">
+            不含空白字符：<strong id="c-nospace">0</strong> · 预计阅读时长：<strong id="c-time">0 分钟</strong>
+          </div>
+        </div>
+
+        <div id="ad-mid" style="margin-top:24px"></div>
+
+        <h2 style="font-size:1.2rem;margin-top:32px;margin-bottom:12px">字数统计能用来做什么</h2>
+        <p style="color:var(--text-muted);line-height:1.8">
+          写作文、论文摘要、公众号文案或简历时，常常需要控制篇幅。本工具会自动区分中文汉字与英文单词，
+          并统计总字符、行数和预计阅读时间。所有计算都在浏览器本地完成，文字不会上传到服务器。
+        </p>
+      </div>
+
+      <aside class="sidebar">
+        <div class="sidebar-widget">
+          <h3>其他工具</h3>
+          <ul>
+            <li><a href="unit-converter.html">📐 单位转换器</a></li>
+            <li><a href="bmi.html">⚖️ BMI 计算器</a></li>
+            <li><a href="qrcode.html">📱 二维码生成</a></li>
+            <li><a href="color-picker.html">🎨 颜色选择器</a></li>
+          </ul>
+        </div>
+        <div class="sidebar-widget" id="ad-side"></div>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<script src="../assets/js/tracker.js?v=2" data-site="tools"></script>
+<script src="../assets/js/common.js?v=2"></script>
+<script>
+(function () {
+  var ta = document.getElementById('text');
+  function calc() {
+    var v = ta.value || '';
+    var total = v.length;
+    var nospace = v.replace(/\s/g, '').length;
+    var cn = (v.match(/[\u4e00-\u9fa5]/g) || []).length;
+    var words = (v.match(/[A-Za-z0-9]+/g) || []).length;
+    var lines = v ? v.split('\n').length : 0;
+    var minutes = Math.ceil((cn + words * 1.5) / 300);
+    document.getElementById('c-total').textContent = total;
+    document.getElementById('c-nospace').textContent = nospace;
+    document.getElementById('c-cn').textContent = cn;
+    document.getElementById('c-word').textContent = words;
+    document.getElementById('c-line').textContent = lines;
+    document.getElementById('c-time').textContent = minutes ? minutes + ' 分钟' : '0 分钟';
+  }
+  ta.addEventListener('input', calc);
+  document.getElementById('clearBtn').onclick = function () { ta.value = ''; calc(); ta.focus(); };
+  document.getElementById('copyBtn').onclick = function () {
+    if (!ta.value) { App.toast('没有可复制的内容'); return; }
+    App.copy(ta.value);
+  };
+  calc();
+})();
+
+App.mount({
+  site: 'tools',
+  brand: '实用工具箱',
+  brandIcon: '🛠️',
+  nav: [
+    { label: '首页', href: 'index.html' },
+    { label: '单位转换', href: 'unit-converter.html' },
+    { label: 'BMI', href: 'bmi.html' },
+    { label: '二维码', href: 'qrcode.html' },
+    { label: '字数统计', href: 'word-count.html' }
+  ],
+  footer: { tools: [], articles: [] }
+});
+document.getElementById('ad-mid').appendChild(App.ad('rectangle'));
+document.getElementById('ad-side').appendChild(App.ad('sidebar'));
+MTA.track('view_tool', { tool: 'word_count' });
+</script>
+
+</body>
+</html>

@@ -1,36 +1,18 @@
 /* ===== 学生站专属样式 ===== */
 body.student-body {
-  background: linear-gradient(135deg, #fef9c3 0%, #fed7aa 50%, #fbcfe8 100%);
-  background-attachment: fixed;
+  background: #fff7f2;
   font-family: "Comic Sans MS", "Microsoft YaHei", -apple-system, sans-serif;
 }
 
 .stu-hero {
   text-align: center;
   padding: 48px 0 36px;
-  background: rgba(255,255,255,0.6);
-  border-radius: 20px;
+  background: #fff;
+  border: 1px solid #f3e2dc;
+  border-radius: 16px;
   margin-bottom: 32px;
   position: relative;
   overflow: hidden;
-}
-.stu-hero::before {
-  content: '';
-  position: absolute;
-  top: -20px; left: -20px;
-  width: 80px; height: 80px;
-  background: radial-gradient(circle, #fbbf24, transparent 70%);
-  opacity: 0.4;
-  border-radius: 50%;
-}
-.stu-hero::after {
-  content: '';
-  position: absolute;
-  bottom: -30px; right: -10px;
-  width: 120px; height: 120px;
-  background: radial-gradient(circle, #f472b6, transparent 70%);
-  opacity: 0.4;
-  border-radius: 50%;
 }
 .stu-hero h1 {
   font-size: 2.4rem;
@@ -38,7 +20,6 @@ body.student-body {
   margin-bottom: 12px;
   font-weight: 800;
   position: relative;
-  text-shadow: 2px 2px 0 #fff;
 }
 .stu-hero p {
   font-size: 1.1rem;
@@ -61,18 +42,16 @@ body.student-body {
 }
 .test-card {
   background: #fff;
-  border-radius: 16px;
+  border-radius: 12px;
   padding: 24px;
   text-decoration: none;
   color: var(--text);
-  transition: all 0.25s;
+  transition: border-color 0.2s;
   position: relative;
   overflow: hidden;
-  border: 3px solid transparent;
+  border: 1px solid #f3e2dc;
 }
 .test-card:hover {
-  transform: translateY(-6px) rotate(-1deg);
-  box-shadow: 0 12px 30px rgba(244, 114, 182, 0.25);
   border-color: #f472b6;
 }
 .test-card .emoji {

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>二维码生成器 - 在线把文字网址生成二维码 | 实用工具箱</title>
+  <meta name="description" content="免费在线二维码生成器，输入文字、网址、联系方式即可生成二维码，支持调整尺寸与纠错等级，可下载 PNG 图片。">
+  <meta name="keywords" content="二维码生成器,在线二维码,网址转二维码,二维码制作,二维码下载">
+  <link rel="canonical" href="https://cooden.github.io/admin/tools/qrcode.html">
+  <link rel="stylesheet" href="../assets/css/style.css?v=5">
+
+  <!-- 百度统计 -->
+  <script>
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "https://hm.baidu.com/hm.js?78a1b20e8469a95c435d81b8d0797706";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
+</head>
+<body class="tools-theme">
+
+<main class="main">
+  <div class="container">
+    <div class="tool-page">
+      <div class="tool-content">
+        <h1>📱 二维码生成器</h1>
+        <p class="lead">把网址、文本或联系方式生成二维码，支持调整尺寸并下载图片。</p>
+
+        <div class="form-group">
+          <label for="qr-text">内容</label>
+          <textarea id="qr-text" class="form-control" rows="3" placeholder="输入网址或任意文字，例如 https://example.com" style="resize:vertical">https://cooden.github.io/admin/</textarea>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="form-group">
+            <label for="qr-size">尺寸</label>
+            <select id="qr-size" class="form-control">
+              <option value="200">200 × 200</option>
+              <option value="300" selected>300 × 300</option>
+              <option value="400">400 × 400</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="qr-level">纠错等级</label>
+            <select id="qr-level" class="form-control">
+              <option value="L">L（低）</option>
+              <option value="M" selected>M（中）</option>
+              <option value="Q">Q（较高）</option>
+              <option value="H">H（高）</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px">
+          <button class="btn" id="genBtn" style="background:var(--primary);color:#fff">生成二维码</button>
+          <button class="btn" id="downloadBtn" style="background:#fff;color:var(--text);border:1px solid var(--border)">下载 PNG</button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px;background:#f8fafc;border:1px solid var(--border);border-radius:10px">
+          <div id="qrcode" style="background:#fff;padding:12px;border-radius:8px"></div>
+          <p id="qr-tip" style="font-size:.85rem;color:var(--text-muted);margin:0">输入内容后点击“生成二维码”</p>
+        </div>
+
+        <div id="ad-mid" style="margin-top:24px"></div>
+
+        <h2 style="font-size:1.2rem;margin-top:32px;margin-bottom:12px">二维码使用说明</h2>
+        <p style="color:var(--text-muted);line-height:1.8">
+          二维码适合分享网址、微信号、Wi-Fi 信息或简短文本。纠错等级越高，二维码越密集，部分破损后仍可识别。
+          生成后的二维码图片可直接下载，用于海报、名片或活动物料。
+        </p>
+      </div>
+
+      <aside class="sidebar">
+        <div class="sidebar-widget">
+          <h3>其他工具</h3>
+          <ul>
+            <li><a href="unit-converter.html">📐 单位转换器</a></li>
+            <li><a href="bmi.html">⚖️ BMI 计算器</a></li>
+            <li><a href="color-picker.html">🎨 颜色选择器</a></li>
+            <li><a href="word-count.html">📝 字数统计</a></li>
+          </ul>
+        </div>
+        <div class="sidebar-widget" id="ad-side"></div>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="../assets/js/tracker.js?v=2" data-site="tools"></script>
+<script src="../assets/js/common.js?v=2"></script>
+<script>
+(function () {
+  var box = document.getElementById('qrcode');
+  var tip = document.getElementById('qr-tip');
+  var generated = false;
+
+  function levelMap(lv) {
+    var C = window.QRCode && QRCode.CorrectLevel;
+    if (!C) return undefined;
+    return C[lv] !== undefined ? C[lv] : C.M;
+  }
+
+  function generate() {
+    var text = document.getElementById('qr-text').value.trim();
+    var size = parseInt(document.getElementById('qr-size').value, 10) || 300;
+    var level = document.getElementById('qr-level').value || 'M';
+    if (!text) { App.toast('请输入需要生成的内容'); return; }
+    if (!window.QRCode) { tip.textContent = '二维码组件加载失败，请检查网络后刷新页面'; return; }
+    box.innerHTML = '';
+    new QRCode(box, {
+      text: text,
+      width: size,
+      height: size,
+      colorDark: '#0f172a',
+      colorLight: '#ffffff',
+      correctLevel: levelMap(level)
+    });
+    generated = true;
+    tip.textContent = '已生成，可点击“下载 PNG”保存图片';
+    MTA.track('generate_qr', { size: size, level: level });
+  }
+
+  document.getElementById('genBtn').onclick = generate;
+
+  document.getElementById('downloadBtn').onclick = function () {
+    if (!generated) { App.toast('请先生成二维码'); return; }
+    var canvas = box.querySelector('canvas');
+    var img = box.querySelector('img');
+    var url = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+    if (!url) { App.toast('暂无可下载的二维码'); return; }
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'qrcode.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  generate();
+})();
+
+App.mount({
+  site: 'tools',
+  brand: '实用工具箱',
+  brandIcon: '🛠️',
+  nav: [
+    { label: '首页', href: 'index.html' },
+    { label: '单位转换', href: 'unit-converter.html' },
+    { label: 'BMI', href: 'bmi.html' },
+    { label: '二维码', href: 'qrcode.html' }
+  ],
+  footer: { tools: [], articles: [] }
+});
+document.getElementById('ad-mid').appendChild(App.ad('rectangle'));
+document.getElementById('ad-side').appendChild(App.ad('sidebar'));
+MTA.track('view_tool', { tool: 'qrcode' });
+</script>
+
+</body>
+</html>

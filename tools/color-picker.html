@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>颜色选择器 - HEX RGB HSL 色值转换 | 实用工具箱</title>
+  <meta name="description" content="在线颜色选择器与色值转换工具，支持取色、HEX、RGB、HSL 格式互相转换，一键复制色值，适合设计与前端开发。">
+  <meta name="keywords" content="颜色选择器,色值转换,HEX转RGB,RGB转HSL,调色板,在线取色">
+  <link rel="canonical" href="https://cooden.github.io/admin/tools/color-picker.html">
+  <link rel="stylesheet" href="../assets/css/style.css?v=5">
+
+  <!-- 百度统计 -->
+  <script>
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "https://hm.baidu.com/hm.js?78a1b20e8469a95c435d81b8d0797706";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
+</head>
+<body class="tools-theme">
+
+<main class="main">
+  <div class="container">
+    <div class="tool-page">
+      <div class="tool-content">
+        <h1>🎨 颜色选择器</h1>
+        <p class="lead">选择颜色并实时转换 HEX、RGB、HSL 色值，点击色值即可复制。</p>
+
+        <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
+          <input type="color" id="picker" value="#0f766e" style="width:96px;height:96px;padding:0;border:1px solid var(--border);border-radius:10px;cursor:pointer;background:#fff">
+          <div id="preview" style="flex:1;min-width:180px;height:96px;border-radius:10px;border:1px solid var(--border);background:#0f766e"></div>
+        </div>
+
+        <div style="margin-top:20px;display:grid;gap:12px">
+          <div style="display:flex;align-items:center;gap:12px">
+            <label style="width:56px;font-size:.9rem;color:var(--text-muted)">HEX</label>
+            <input class="form-control" id="hex" value="#0f766e" style="font-family:monospace">
+            <button class="btn" data-copy="hex" style="background:var(--primary);color:#fff;padding:10px 16px;white-space:nowrap;flex-shrink:0">复制</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <label style="width:56px;font-size:.9rem;color:var(--text-muted)">RGB</label>
+            <input class="form-control" id="rgb" value="rgb(15, 118, 110)" style="font-family:monospace" readonly>
+            <button class="btn" data-copy="rgb" style="background:#fff;color:var(--text);border:1px solid var(--border);padding:10px 16px;white-space:nowrap;flex-shrink:0">复制</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <label style="width:56px;font-size:.9rem;color:var(--text-muted)">HSL</label>
+            <input class="form-control" id="hsl" value="hsl(175, 77%, 26%)" style="font-family:monospace" readonly>
+            <button class="btn" data-copy="hsl" style="background:#fff;color:var(--text);border:1px solid var(--border);padding:10px 16px;white-space:nowrap;flex-shrink:0">复制</button>
+          </div>
+        </div>
+
+        <h2 style="font-size:1.15rem;margin-top:28px;margin-bottom:10px">常用色板</h2>
+        <div id="swatches" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+
+        <div id="ad-mid" style="margin-top:24px"></div>
+
+        <h2 style="font-size:1.2rem;margin-top:32px;margin-bottom:12px">关于颜色格式</h2>
+        <p style="color:var(--text-muted);line-height:1.8">
+          HEX（十六进制）常用于网页 CSS，RGB 表示红绿蓝三通道数值，HSL 则用色相、饱和度、亮度描述颜色。
+          设计稿与前端开发之间经常需要在几种格式间转换，本工具在浏览器本地完成计算，支持一键复制。
+        </p>
+      </div>
+
+      <aside class="sidebar">
+        <div class="sidebar-widget">
+          <h3>其他工具</h3>
+          <ul>
+            <li><a href="unit-converter.html">📐 单位转换器</a></li>
+            <li><a href="bmi.html">⚖️ BMI 计算器</a></li>
+            <li><a href="qrcode.html">📱 二维码生成</a></li>
+            <li><a href="word-count.html">📝 字数统计</a></li>
+          </ul>
+        </div>
+        <div class="sidebar-widget" id="ad-side"></div>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<script src="../assets/js/tracker.js?v=2" data-site="tools"></script>
+<script src="../assets/js/common.js?v=2"></script>
+<script>
+(function () {
+  var picker = document.getElementById('picker');
+  var preview = document.getElementById('preview');
+  var hexEl = document.getElementById('hex');
+  var rgbEl = document.getElementById('rgb');
+  var hslEl = document.getElementById('hsl');
+
+  function hexToRgb(hex) {
+    hex = hex.replace('#', '');
+    if (hex.length === 3) hex = hex.split('').map(function (c) { return c + c; }).join('');
+    if (!/^[0-9a-f]{6}$/i.test(hex)) return null;
+    return { r: parseInt(hex.slice(0, 2), 16), g: parseInt(hex.slice(2, 4), 16), b: parseInt(hex.slice(4, 6), 16) };
+  }
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b), h = 0, s = 0, l = (max + min) / 2;
+    if (max !== min) {
+      var d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h /= 6;
+    }
+    return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+  }
+  function apply(hex, fromInput) {
+    var rgb = hexToRgb(hex);
+    if (!rgb) return;
+    var hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+    var norm = '#' + [rgb.r, rgb.g, rgb.b].map(function (n) { return n.toString(16).padStart(2, '0'); }).join('');
+    if (!fromInput) hexEl.value = norm;
+    preview.style.background = norm;
+    picker.value = norm;
+    rgbEl.value = 'rgb(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ')';
+    hslEl.value = 'hsl(' + hsl.h + ', ' + hsl.s + '%, ' + hsl.l + '%)';
+  }
+
+  picker.addEventListener('input', function () { hexEl.value = picker.value; apply(picker.value, true); });
+  hexEl.addEventListener('input', function () { apply(hexEl.value, true); });
+
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.onclick = function () {
+      var el = document.getElementById(btn.getAttribute('data-copy'));
+      App.copy(el.value);
+    };
+  });
+
+  var palette = ['#0f766e', '#1d4ed8', '#b91c1c', '#c2410c', '#a16207', '#15803d', '#0e7490', '#475569', '#1e293b', '#ffffff'];
+  var wrap = document.getElementById('swatches');
+  palette.forEach(function (c) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.title = c;
+    b.style.cssText = 'width:32px;height:32px;border-radius:6px;border:1px solid #cbd5e1;cursor:pointer;background:' + c;
+    b.onclick = function () { hexEl.value = c; apply(c, true); };
+    wrap.appendChild(b);
+  });
+  apply('#0f766e', true);
+})();
+
+App.mount({
+  site: 'tools',
+  brand: '实用工具箱',
+  brandIcon: '🛠️',
+  nav: [
+    { label: '首页', href: 'index.html' },
+    { label: '单位转换', href: 'unit-converter.html' },
+    { label: 'BMI', href: 'bmi.html' },
+    { label: '二维码', href: 'qrcode.html' }
+  ],
+  footer: { tools: [], articles: [] }
+});
+document.getElementById('ad-mid').appendChild(App.ad('rectangle'));
+document.getElementById('ad-side').appendChild(App.ad('sidebar'));
+MTA.track('view_tool', { tool: 'color_picker' });
+</script>
+
+</body>
+</html>

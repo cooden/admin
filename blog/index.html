@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
@@ -6,8 +6,8 @@
   <title>生活小百科 - 实用知识分享 | 健康养生、生活窍门、科普知识</title>
   <meta name="description" content="生活小百科，分享健康养生、生活窍门、科普知识等实用文章。每日更新，通俗易懂，让生活更美好。">
   <meta name="keywords" content="生活知识,健康养生,生活窍门,科普,实用知识">
-  <link rel="canonical" href="https://your-domain.com/blog/">
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="canonical" href="https://cooden.github.io/admin/blog/">
+  <link rel="stylesheet" href="../assets/css/style.css?v=5">
   <style>
     .blog-hero { text-align:left; padding:48px 0; }
     .blog-hero h1 { font-size:2.2rem; margin-bottom:12px; }
@@ -17,7 +17,7 @@
       overflow:hidden;
     }
     .featured-article .thumb {
-      background:linear-gradient(135deg,#dbeafe,#ede9fe); min-height:240px;
+      background:#f1f5f9; min-height:240px;
       display:flex;align-items:center;justify-content:center;font-size:4rem;
     }
     .featured-article .body { padding:24px; }
@@ -30,16 +30,17 @@
       background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius);
       overflow:hidden; text-decoration:none; color:var(--text); transition:all 0.2s;
     }
-    .article-card:hover { transform:translateY(-3px); box-shadow:var(--shadow-lg); border-color:var(--primary); }
+    .article-card:hover { border-color:#94a3b8; }
     .article-card .thumb {
       height:160px; display:flex;align-items:center;justify-content:center;font-size:2.5rem;
+      background:#f1f5f9;
     }
     .article-card .body { padding:20px; }
     .article-card h3 { font-size:1.1rem; margin-bottom:8px; }
     .article-card .excerpt { color:var(--text-muted); font-size:0.9rem; line-height:1.6; }
     .category-tag {
-      display:inline-block; font-size:0.7rem; padding:2px 8px; background:#eef2ff;
-      color:var(--primary); border-radius:10px; margin-bottom:8px;
+      display:inline-block; font-size:0.75rem; padding:2px 8px; background:#f1f5f9;
+      color:#475569; border-radius:4px; margin-bottom:8px;
     }
   </style>
 </head>
@@ -72,7 +73,7 @@
 
     <div class="article-list">
       <a href="life/save-electricity.html" class="article-card" onclick="MTA.track('click_card', {a:'save_elec'})">
-        <div class="thumb" style="background:linear-gradient(135deg,#fef3c7,#fde68a)">💡</div>
+        <div class="thumb">💡</div>
         <div class="body">
           <span class="category-tag">生活</span>
           <h3>夏季省电窍门：10 招降低空调电费</h3>
@@ -81,7 +82,7 @@
         </div>
       </a>
       <a href="tech/strong-password.html" class="article-card" onclick="MTA.track('click_card', {a:'pwd'})">
-        <div class="thumb" style="background:linear-gradient(135deg,#dbeafe,#bfdbfe)">🔐</div>
+        <div class="thumb">🔐</div>
         <div class="body">
           <span class="category-tag">科技</span>
           <h3>什么样的密码最安全？密码强度评估指南</h3>
@@ -90,7 +91,7 @@
         </div>
       </a>
       <a href="health/bmi-meaning.html" class="article-card" onclick="MTA.track('click_card', {a:'bmi_meaning'})">
-        <div class="thumb" style="background:linear-gradient(135deg,#dcfce7,#bbf7d0)">⚖️</div>
+        <div class="thumb">⚖️</div>
         <div class="body">
           <span class="category-tag">健康</span>
           <h3>BMI 是什么？多少算正常？一文读懂</h3>
@@ -99,7 +100,7 @@
         </div>
       </a>
       <a href="life/cooking-tips.html" class="article-card" onclick="MTA.track('click_card', {a:'cook'})">
-        <div class="thumb" style="background:linear-gradient(135deg,#fce7f3,#fbcfe8)">🍳</div>
+        <div class="thumb">🍳</div>
         <div class="body">
           <span class="category-tag">生活</span>
           <h3>厨房小窍门：50 个让做饭更轻松的技巧</h3>
@@ -108,7 +109,7 @@
         </div>
       </a>
       <a href="tech/unit-system.html" class="article-card" onclick="MTA.track('click_card', {a:'unit'})">
-        <div class="thumb" style="background:linear-gradient(135deg,#e0e7ff,#c7d2fe)">📐</div>
+        <div class="thumb">📐</div>
         <div class="body">
           <span class="category-tag">科普</span>
           <h3>公制与英制单位：一篇文章搞懂换算</h3>
@@ -117,7 +118,7 @@
         </div>
       </a>
       <a href="life/clean-home.html" class="article-card" onclick="MTA.track('click_card', {a:'clean'})">
-        <div class="thumb" style="background:linear-gradient(135deg,#ccfbf1,#99f6e4)">🧽</div>
+        <div class="thumb">🧽</div>
         <div class="body">
           <span class="category-tag">生活</span>
           <h3>高效打扫卫生：从房间到厨房的清单</h3>
