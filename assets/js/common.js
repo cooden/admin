@@ -180,12 +180,10 @@
 
   // ============ 跨站推荐（兄弟站点导流） ============
   var SIBLING_SITES = [
-    { id: 'students',  icon: '🎯', title: '趣味测试站', desc: '动物性格、星座配对、生日密码，学生最爱', href: 'students/index.html' },
-    { id: 'tools',     icon: '🔧', title: '在线工具箱', desc: '单位换算、BMI、SQL 学习，实用小工具',    href: 'tools/index.html' },
-    { id: 'blog',      icon: '📝', title: '生活百科',   desc: '健康科普、省电技巧、密码安全文章',       href: 'blog/index.html' },
-    { id: 'resources', icon: '📚', title: '资源导航',   desc: '设计、开发、学习、效率精选资源',         href: 'resources/index.html' },
-    { id: 'reviews',   icon: '⭐', title: '产品测评',   desc: '主流工具深度对比测评，帮你选对',         href: 'reviews/index.html' },
-    { id: 'games',     icon: '🎮', title: '小游戏站',   desc: '刀光剑影躲避飞刀，扁平3D质感休闲游戏',   href: 'games/index.html' },
+    { id: 'students',  icon: '🎯', title: '趣味测试站', desc: '动物性格、星座配对、生日密码，学生最爱', href: 'https://cooden.github.io/admin/students/index.html' },
+    { id: 'tools',     icon: '🔧', title: '在线工具箱', desc: '单位换算、BMI、SQL 学习，实用小工具', href: 'https://cooden.github.io/admin/tools/index.html' },
+    { id: 'reviews',   icon: '⭐', title: '产品测评',   desc: '主流工具深度对比测评，帮你选对',         href: 'https://cooden.github.io/admin/reviews/index.html' },
+    { id: 'games',     icon: '🎮', title: '小游戏站',   desc: '刀光剑影躲避飞刀，扁平3D质感休闲游戏',   href: 'https://cooden.github.io/admin/games/index.html' },
     { id: 'school',    icon: '🎓', title: '技校分布',   desc: '全国技校分布查询，学校信息、专业设置、招生详情', href: 'https://cooden.github.io/school' },
     { id: 'flower',    icon: '💐', title: '贺卡工坊',   desc: '定制电子贺卡，节日花束、祝福语，为她定制心意', href: 'https://cooden.github.io/flower' }
   ];
